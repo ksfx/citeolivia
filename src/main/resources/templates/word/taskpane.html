@@ -22,6 +22,14 @@
             und lade diese Seitenleiste danach neu.</span>
     </div>
 
+    <!-- The document is linked to a project the user cannot access (e.g. a shared document). Shown by word-addin.js. -->
+    <div id="no-access" role="alert" class="alert alert-warning hidden">
+        <span>Dieses Dokument gehört zu einem Projekt, auf das du keinen Zugriff hast.
+            Bitte die Person, der das Projekt gehört, um eine Einladung.
+            <span class="block mt-1 text-xs">Wähle nur dann selbst ein Projekt, wenn du das Dokument bewusst neu zuordnen willst.
+                Das gilt dann für alle, die das Dokument bearbeiten.</span></span>
+    </div>
+
     <label class="flex flex-col gap-1" th:if="${!#lists.isEmpty(projects)}">
         <span class="font-semibold">Projekt für dieses Dokument</span>
         <select id="project" class="select select-sm w-full">

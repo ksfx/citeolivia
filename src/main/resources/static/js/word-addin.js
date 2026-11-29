@@ -13,6 +13,11 @@
     var TAG_BIB = "citeolivia:bibliography";
     var SETTING_PROJECT = "citeolivia.projectId";
 
+    var NO_ACCESS = "Du hast keinen Zugriff (mehr) auf dieses Projekt. "
+        + "Bitte die Person, der das Projekt gehört, um eine Einladung.";
+    var READ_ONLY = "Du hast in diesem Projekt nur Leserechte. "
+        + "Den Zitierstil kann nur ändern, wer das Projekt bearbeiten darf.";
+
     var inWord = false;
     var base = document.body.getAttribute("data-base") || "/word";
 
@@ -55,9 +60,13 @@
             headers: headers,
             body: JSON.stringify(body)
         }).then(function (response) {
-            if (response.status === 401 || response.status === 403) {
+            if (response.status === 401) {
                 window.location.href = base + "/login";
                 throw new Error("Bitte erneut anmelden.");
+            }
+            if (response.status === 403) {
+                // Logged in, but no (longer) access to the project: a redirect to the login would loop.
+                throw new Error(NO_ACCESS);
             }
             if (!response.ok) {
                 return response.text().then(function (text) {
@@ -239,17 +248,29 @@
             return;
         }
         var saved = inWord ? Office.context.document.settings.get(SETTING_PROJECT) : null;
-        if (saved && select.querySelector('option[value="' + String(saved).replace(/[^0-9]/g, "") + '"]')) {
-            select.value = String(saved);
+        var savedId = saved == null ? "" : String(saved).replace(/[^0-9]/g, "");
+        var noAccess = document.getElementById("no-access");
+        if (savedId) {
+            if (select.querySelector('option[value="' + savedId + '"]')) {
+                select.value = savedId;
+            } else if (noAccess) {
+                // The document (possibly shared) belongs to a project this user cannot access. Never pick
+                // another project automatically: that would relink the document for all co-authors.
+                noAccess.classList.remove("hidden");
+            }
         } else if (select.options.length === 2) {
-            select.selectedIndex = 1; // only one project: take it
+            select.selectedIndex = 1; // not linked yet and only one project: take it
+            rememberProject(select.value);
         }
         select.addEventListener("change", function () {
+            // Explicit choice: (re)link the document.
+            if (noAccess) {
+                noAccess.classList.add("hidden");
+            }
             rememberProject(select.value);
             loadPanel(select.value);
         });
         if (select.value) {
-            rememberProject(select.value);
             loadPanel(select.value);
         }
     }
@@ -279,6 +300,29 @@
             if (inWord) {
                 refreshDocument(false);
             }
+        }
+    });
+
+    // htmx requests of the panel: 401 is handled by the server (HX-Redirect to the login),
+    // 403 means missing project rights.
+    document.body.addEventListener("htmx:responseError", function (event) {
+        var xhr = event.detail.xhr;
+        if (!xhr || xhr.status !== 403) {
+            return;
+        }
+        var detail = event.detail;
+        var path = (detail.requestConfig && detail.requestConfig.path)
+            || (detail.pathInfo && detail.pathInfo.requestPath) || "";
+        if (/\/style$/.test(path)) {
+            showStatus("error", READ_ONLY);
+            var id = projectId();
+            if (id) {
+                // Restore the select to the project's actual style.
+                htmx.ajax("GET", base + "/projects/" + encodeURIComponent(id) + "/panel", { target: "#panel", swap: "innerHTML" })
+                    .then(function () { showStatus("error", READ_ONLY); });
+            }
+        } else {
+            showStatus("error", NO_ACCESS);
         }
     });
 
