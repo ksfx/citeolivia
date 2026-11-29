@@ -6,7 +6,16 @@
     <div th:replace="~{fragments/project :: projectHeader('settings')}"></div>
 
     <div class="grid lg:grid-cols-3 gap-6">
-        <form class="card bg-base-100 border border-base-300 lg:col-span-2"
+        <div th:unless="${canManage}" class="card bg-base-100 border border-base-300 lg:col-span-2">
+            <div class="card-body">
+                <h2 class="card-title">Projekt</h2>
+                <p th:if="${project.description}" class="whitespace-pre-line" th:text="${project.description}"></p>
+                <p class="text-sm text-base-content/70">Name, Beschreibung und das Löschen des Projekts verwaltet der Eigentümer.
+                    Den Zitierstil können alle mit Rolle „Bearbeiten“ unter „Literaturverzeichnis &amp; Export“ ändern.</p>
+                <a class="link link-primary text-sm" th:href="@{/projects/{id}/members(id=${project.id})}">Mitglieder ansehen oder Projekt verlassen</a>
+            </div>
+        </div>
+        <form th:if="${canManage}" class="card bg-base-100 border border-base-300 lg:col-span-2"
               th:action="@{/projects/{id}/settings(id=${project.id})}" th:object="${form}" method="post">
             <div class="card-body">
                 <h2 class="card-title">Projekt</h2>
@@ -33,7 +42,7 @@
         </form>
 
         <div class="card bg-base-100 border border-error/40">
-            <div class="card-body">
+            <div th:if="${canManage}" class="card-body">
                 <h2 class="card-title">Projekt löschen</h2>
                 <p class="text-sm text-base-content/70">Löscht das Projekt mit allen Titeln, Wissenselementen und der Gliederung. Das kann nicht rückgängig gemacht werden.</p>
                 <button class="btn btn-error btn-outline mt-2"

@@ -20,6 +20,9 @@ public class ReferenceForm {
     private List<Long> categoryIds = new ArrayList<>();
     private String citationKey;
 
+    /** Version the form was loaded with (detects concurrent edits). */
+    private Long version;
+
     public static ReferenceForm empty(ReferenceType type) {
         ReferenceForm f = new ReferenceForm();
         f.draft.setType(type == null ? ReferenceType.BOOK : type);
@@ -38,6 +41,7 @@ public class ReferenceForm {
         ReferenceForm f = of(reference.toDraft());
         f.categoryIds = new ArrayList<>(reference.categoryIds());
         f.citationKey = reference.getCitationKey();
+        f.version = reference.getVersion();
         return f;
     }
 
@@ -94,5 +98,13 @@ public class ReferenceForm {
 
     public void setCitationKey(String citationKey) {
         this.citationKey = citationKey;
+    }
+
+    public Long getVersion() {
+        return version;
+    }
+
+    public void setVersion(Long version) {
+        this.version = version;
     }
 }

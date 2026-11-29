@@ -11,7 +11,7 @@
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <h2 class="card-title">Literaturverzeichnis</h2>
                     <label class="flex items-center gap-2 text-sm">Zitierstil
-                        <select name="style" class="select select-sm w-auto"
+                        <select name="style" class="select select-sm w-auto" th:disabled="${!canEdit}"
                                 th:hx-post="@{/projects/{id}/citation-style(id=${project.id})}"
                                 hx-trigger="change" hx-target="#bibliography" hx-swap="outerHTML">
                             <option th:each="s : ${citationStyles}" th:value="${s}" th:text="${s.label}"
@@ -45,7 +45,7 @@
                 </div>
             </section>
 
-            <section id="import" class="card bg-base-100 border border-base-300">
+            <section th:if="${canEdit}" id="import" class="card bg-base-100 border border-base-300">
                 <form class="card-body" th:action="@{/projects/{id}/import(id=${project.id})}" method="post" enctype="multipart/form-data">
                     <h2 class="card-title">BibTeX importieren</h2>
                     <p class="text-sm text-base-content/70">Aus Zotero, Google Scholar, Citavi, Mendeley usw. Einträge mit bereits vorhandener DOI/ISBN werden übersprungen.</p>

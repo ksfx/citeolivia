@@ -19,6 +19,8 @@
                 <h2 class="card-title text-xl" th:text="${p.project.name}">Masterarbeit</h2>
                 <p class="text-base-content/70 line-clamp-2" th:if="${p.project.description}" th:text="${p.project.description}"></p>
                 <div class="flex flex-wrap gap-2 mt-2 text-sm">
+                    <span th:if="${p.shared()}" class="badge badge-primary" th:text="|gemeinsam · ${p.members} Mitglieder|">gemeinsam · 3 Mitglieder</span>
+                    <span th:if="${p.role.name() != 'OWNER'}" class="badge badge-ghost" th:text="${p.role.label}">Lesen</span>
                     <span class="badge badge-ghost" th:text="|${p.references} Titel|">0 Titel</span>
                     <span class="badge badge-ghost" th:text="|${p.knowledgeItems} Wissenselemente|">0</span>
                     <span class="badge badge-accent" th:text="${p.project.citationStyle.label}">APA 7</span>

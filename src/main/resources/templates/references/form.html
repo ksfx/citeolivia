@@ -34,6 +34,10 @@
 
         <form class="grid lg:grid-cols-3 gap-6" th:object="${form}" method="post"
               th:action="${existing} ? @{/projects/{p}/references/{r}(p=${project.id},r=${existing.id})} : @{/projects/{p}/references(p=${project.id})}">
+            <div th:if="${#fields.hasGlobalErrors()}" role="alert" class="alert alert-warning lg:col-span-3">
+                <span th:each="e : ${#fields.globalErrors()}" th:text="${e}"></span>
+            </div>
+            <input type="hidden" th:field="*{version}">
             <div class="lg:col-span-2 card bg-base-100 border border-base-300">
                 <div class="card-body gap-0">
                     <fieldset class="fieldset">

@@ -1,22 +1,39 @@
 package com.citeolivia.security;
 
+import java.util.Optional;
+import java.util.Set;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 
 /**
- * Authorization checks for the literature management, used in {@code @PreAuthorize} expressions on
- * service methods. A project is only accessible for its owner.
+ * Authorization for the literature management, used in {@code @PreAuthorize} expressions on service
+ * methods. Access to a project is decided by the membership in {@code project_member}:
+ *
+ * <ul>
+ *   <li>{@link #READ}: every member (OWNER, EDITOR, READER)
+ *   <li>{@link #EDIT}: OWNER and EDITOR
+ *   <li>{@link #MANAGE}: OWNER only (members, invitations, renaming, deleting)
+ * </ul>
  */
 @Component("projectAccess")
 public class ProjectAccess {
 
-    /** Service methods with a {@code projectId} parameter. */
-    public static final String PROJECT = "hasAuthority('library:use') and @projectAccess.canAccess(#projectId)";
+    /** Reading a project: service methods with a {@code projectId} parameter. */
+    public static final String READ = "hasAuthority('library:use') and @projectAccess.canRead(#projectId)";
 
-    /** Service methods with an {@code ownerId} parameter. */
-    public static final String OWNER = "hasAuthority('library:use') and @projectAccess.isCurrentUser(#ownerId)";
+    /** Changing project content (references, knowledge, outline, PDFs, citation style). */
+    public static final String EDIT = "hasAuthority('library:use') and @projectAccess.canEdit(#projectId)";
+
+    /** Managing the project itself: members, invitations, name, deletion. */
+    public static final String MANAGE = "hasAuthority('library:use') and @projectAccess.canManage(#projectId)";
+
+    /** Methods acting for a user given as {@code userId} parameter – only for that user themselves. */
+    public static final String CURRENT_USER = "hasAuthority('library:use') and @projectAccess.isCurrentUser(#userId)";
+
+    private static final Set<String> EDIT_ROLES = Set.of("OWNER", "EDITOR");
 
     private final JdbcClient jdbc;
 
@@ -24,28 +41,51 @@ public class ProjectAccess {
         this.jdbc = jdbc;
     }
 
-    public boolean canAccess(Long projectId) {
+    public boolean canRead(Long projectId) {
+        return role(projectId).isPresent();
+    }
+
+    public boolean canEdit(Long projectId) {
+        return role(projectId).filter(EDIT_ROLES::contains).isPresent();
+    }
+
+    public boolean canManage(Long projectId) {
+        return role(projectId).filter("OWNER"::equals).isPresent();
+    }
+
+    public boolean isCurrentUser(Long userId) {
+        Long current = currentUserId();
+        return current != null && current.equals(userId);
+    }
+
+    /** Role of the current user in the project (OWNER, EDITOR, READER), empty if not a member. */
+    public Optional<String> role(Long projectId) {
         Long userId = currentUserId();
         if (projectId == null || userId == null) {
-            return false;
+            return Optional.empty();
         }
-        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM project WHERE id = :projectId AND owner_id = :userId)")
+        return jdbc.sql("SELECT role FROM project_member WHERE project_id = :projectId AND user_id = :userId")
                 .param("projectId", projectId)
                 .param("userId", userId)
-                .query(Boolean.class)
-                .single();
+                .query(String.class)
+                .optional();
     }
 
-    public boolean isCurrentUser(Long ownerId) {
-        Long userId = currentUserId();
-        return userId != null && userId.equals(ownerId);
-    }
-
-    private static Long currentUserId() {
+    /** Id of the authenticated user, or {@code null}. */
+    public static Long currentUserId() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth != null && auth.getPrincipal() instanceof CurrentUser user) {
             return user.userId();
         }
         return null;
+    }
+
+    /** Id of the authenticated user; for use inside already authorized service methods. */
+    public static long requireCurrentUserId() {
+        Long id = currentUserId();
+        if (id == null) {
+            throw new AccessDeniedException("Not authenticated");
+        }
+        return id;
     }
 }

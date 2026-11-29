@@ -23,6 +23,12 @@ public class KnowledgeForm {
 
     private List<Long> categoryIds = new ArrayList<>();
 
+    /** Only visible to the author. */
+    private boolean privateItem;
+
+    /** Version the form was loaded with (detects concurrent edits). */
+    private Long version;
+
     public static KnowledgeForm empty(KnowledgeType type) {
         KnowledgeForm f = new KnowledgeForm();
         f.type = type;
@@ -36,11 +42,13 @@ public class KnowledgeForm {
         f.text = item.getText();
         f.pageRange = item.getPageRange();
         f.categoryIds = new ArrayList<>(item.categoryIds());
+        f.privateItem = item.isPrivateItem();
+        f.version = item.getVersion();
         return f;
     }
 
     public KnowledgeService.Input toInput() {
-        return new KnowledgeService.Input(type, coreStatement, text, pageRange, categoryIds);
+        return new KnowledgeService.Input(type, coreStatement, text, pageRange, categoryIds, privateItem, version);
     }
 
     public KnowledgeType getType() {
@@ -81,5 +89,21 @@ public class KnowledgeForm {
 
     public void setCategoryIds(List<Long> categoryIds) {
         this.categoryIds = categoryIds == null ? new ArrayList<>() : categoryIds;
+    }
+
+    public boolean isPrivateItem() {
+        return privateItem;
+    }
+
+    public void setPrivateItem(boolean privateItem) {
+        this.privateItem = privateItem;
+    }
+
+    public Long getVersion() {
+        return version;
+    }
+
+    public void setVersion(Long version) {
+        this.version = version;
     }
 }

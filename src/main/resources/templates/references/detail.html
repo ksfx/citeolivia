@@ -11,8 +11,13 @@
             <h2 class="text-2xl mt-2" th:text="${r.title}">Titel</h2>
             <p class="text-lg text-base-content/70" th:if="${r.subtitle}" th:text="${r.subtitle}">Untertitel</p>
             <p class="mt-1" th:text="|${summary.authorsShort != '' ? summary.authorsShort : 'o. A.'} · ${r.year ?: 'o. J.'}|">Müller · 2020</p>
+            <p th:if="${authorship != null and (authorship.createdBy != null or authorship.updatedBy != null)}" class="mt-1 text-sm text-base-content/60">
+                <th:block th:if="${authorship.createdBy}">Angelegt von <span th:text="${authorship.createdBy}">Anna</span></th:block><th:block
+                    th:if="${authorship.updatedBy != null and authorship.updatedAt != null}"> · zuletzt geändert von <span th:text="${authorship.updatedBy}">Ben</span>
+                    am <span th:text="${#temporals.format(authorship.updatedAt, 'dd.MM.yyyy HH:mm')}">01.12.2026</span></th:block>
+            </p>
         </div>
-        <div class="flex gap-2">
+        <div class="flex gap-2" th:if="${canEdit}">
             <a class="btn btn-outline" th:href="@{/projects/{p}/references/{r}/edit(p=${project.id},r=${r.id})}">Bearbeiten</a>
             <button class="btn btn-ghost text-error"
                     th:hx-post="@{/projects/{p}/references/{r}/delete(p=${project.id},r=${r.id})}"
@@ -40,28 +45,47 @@
                         <li th:each="a : ${attachments}" class="flex flex-wrap items-center gap-2 py-2">
                             <a class="link link-primary flex-1 min-w-40 break-all" target="_blank" rel="noopener"
                                th:href="@{/projects/{p}/attachments/{a}(p=${project.id},a=${a.id})}" th:text="${a.fileName}">datei.pdf</a>
-                            <span class="text-sm text-base-content/60" th:text="|${a.sizeLabel()} · ${#temporals.format(a.createdAt, 'dd.MM.yyyy')}|">1,2 MB</span>
+                            <span class="text-sm text-base-content/60">
+                                <span th:text="|${a.sizeLabel()} · ${#temporals.format(a.createdAt, 'dd.MM.yyyy')}|">1,2 MB</span><span
+                                    th:unless="${a.mine}" th:text="| · von ${a.uploadedBy ?: 'unbekannt'}|"> · von Anna</span>
+                            </span>
+                            <span class="badge badge-sm" th:classappend="${a.shared} ? 'badge-accent' : 'badge-ghost'"
+                                  th:text="${a.shared} ? 'für alle' : 'nur für dich'"
+                                  th:title="${a.shared} ? 'Alle Projektmitglieder sehen diese PDF' : 'Nur du siehst diese PDF'">für alle</span>
+                            <form th:if="${canEdit and a.mine}" method="post" class="inline"
+                                  th:action="@{/projects/{p}/attachments/{a}/visibility(p=${project.id},a=${a.id})}">
+                                <input type="hidden" name="referenceId" th:value="${r.id}">
+                                <input type="hidden" name="shared" th:value="${!a.shared}">
+                                <button class="btn btn-ghost btn-xs" th:text="${a.shared} ? 'Nur für mich' : 'Für alle freigeben'">Für alle freigeben</button>
+                            </form>
                             <a class="btn btn-ghost btn-xs" th:href="@{/projects/{p}/attachments/{a}(p=${project.id},a=${a.id},download=true)}">Herunterladen</a>
-                            <button class="btn btn-ghost btn-xs text-error" type="button"
+                            <button th:if="${canEdit}" class="btn btn-ghost btn-xs text-error" type="button"
                                     th:hx-post="@{/projects/{p}/attachments/{a}/delete(p=${project.id},a=${a.id})}"
                                     th:hx-confirm="|„${a.fileName}“ löschen?|" hx-target="closest li" hx-swap="outerHTML">Löschen</button>
                         </li>
                     </ul>
                     <p th:if="${#lists.isEmpty(attachments)}" class="text-sm text-base-content/60">Noch keine PDF hinterlegt.</p>
-                    <form class="flex flex-wrap gap-2 mt-2" method="post" enctype="multipart/form-data"
+                    <form th:if="${canEdit}" class="flex flex-col gap-2 mt-2" method="post" enctype="multipart/form-data"
                           th:action="@{/projects/{p}/references/{r}/attachments(p=${project.id},r=${r.id})}">
-                        <input type="file" name="files" accept="application/pdf,.pdf" multiple required
-                               class="file-input file-input-sm flex-1 min-w-60" aria-label="PDF-Dateien auswählen">
-                        <button type="submit" class="btn btn-primary btn-sm">Hochladen</button>
+                        <div class="flex flex-wrap gap-2">
+                            <input type="file" name="files" accept="application/pdf,.pdf" multiple required
+                                   class="file-input file-input-sm flex-1 min-w-60" aria-label="PDF-Dateien auswählen">
+                            <button type="submit" class="btn btn-primary btn-sm">Hochladen</button>
+                        </div>
+                        <label class="flex items-start gap-2 text-sm cursor-pointer">
+                            <input type="checkbox" name="shared" value="true" class="checkbox checkbox-sm checkbox-primary">
+                            <span>Für alle Projektmitglieder sichtbar
+                                <span class="block text-xs text-base-content/60">Ohne Haken siehst nur du die PDF. Bei Verlags-PDFs bedeutet Freigeben, dass du sie an alle Mitglieder weitergibst.</span></span>
+                        </label>
                     </form>
-                    <p class="text-xs text-base-content/60">Nur PDF, bis 50 MB pro Datei. Die Dateien werden in der Datenbank gespeichert.</p>
+                    <p th:if="${canEdit}" class="text-xs text-base-content/60">Nur PDF, bis 50 MB pro Datei. Die Dateien werden in der Datenbank gespeichert.</p>
                 </div>
             </section>
 
             <section id="knowledge-section" th:fragment="knowledge" class="flex flex-col gap-3">
                 <h3 class="text-xl">Wissen aus diesem Titel</h3>
                 <div th:if="${added}" role="alert" class="alert alert-success py-2">Wissenselement gespeichert.</div>
-                <form class="card bg-base-100 border border-base-300" th:object="${knowledgeForm}"
+                <form th:if="${canEdit}" class="card bg-base-100 border border-base-300" th:object="${knowledgeForm}"
                       th:hx-post="@{/projects/{p}/references/{r}/knowledge(p=${project.id},r=${referenceId ?: summary.reference.id})}"
                       hx-target="#knowledge-section" hx-swap="outerHTML">
                     <div class="card-body p-4 gap-0">

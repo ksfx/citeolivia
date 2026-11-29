@@ -29,13 +29,31 @@ public class ReferenceService {
     private final ProjectRepository projects;
     private final CategoryService categories;
     private final JdbcClient jdbc;
+    private final UserNames userNames;
 
     ReferenceService(
-            ReferenceRepository references, ProjectRepository projects, CategoryService categories, JdbcClient jdbc) {
+            ReferenceRepository references,
+            ProjectRepository projects,
+            CategoryService categories,
+            JdbcClient jdbc,
+            UserNames userNames) {
         this.references = references;
         this.projects = projects;
         this.categories = categories;
         this.jdbc = jdbc;
+        this.userNames = userNames;
+    }
+
+    /** Who created and last changed a reference (display names, may be null for deleted accounts). */
+    public record Authorship(String createdBy, String updatedBy, java.time.Instant updatedAt) {}
+
+    @PreAuthorize(ProjectAccess.READ)
+    @Transactional(readOnly = true)
+    public Authorship authorship(Long projectId, Long referenceId) {
+        Reference r = get(projectId, referenceId);
+        var names = userNames.of(java.util.List.of(
+                r.getCreatedBy() == null ? -1L : r.getCreatedBy(), r.getUpdatedBy() == null ? -1L : r.getUpdatedBy()));
+        return new Authorship(names.get(r.getCreatedBy()), names.get(r.getUpdatedBy()), r.getUpdatedAt());
     }
 
     /** Filter for the reference list. All parts are optional. */
@@ -54,7 +72,7 @@ public class ReferenceService {
         }
     }
 
-    @PreAuthorize(ProjectAccess.PROJECT)
+    @PreAuthorize(ProjectAccess.READ)
     @Transactional(readOnly = true)
     public Reference get(Long projectId, Long referenceId) {
         return references
@@ -62,7 +80,7 @@ public class ReferenceService {
                 .orElseThrow(() -> new NotFoundException("Titel"));
     }
 
-    @PreAuthorize(ProjectAccess.PROJECT)
+    @PreAuthorize(ProjectAccess.READ)
     @Transactional(readOnly = true)
     public ReferenceSummary summary(Long projectId, Long referenceId) {
         Reference r = get(projectId, referenceId);
@@ -74,7 +92,7 @@ public class ReferenceService {
     }
 
     /** References matching the filter, sorted like a bibliography (author, year, title). */
-    @PreAuthorize(ProjectAccess.PROJECT)
+    @PreAuthorize(ProjectAccess.READ)
     @Transactional(readOnly = true)
     public List<ReferenceSummary> search(Long projectId, Filter filter) {
         StringBuilder sql = new StringBuilder("SELECT r.id FROM reference_entry r WHERE r.project_id = :p");
@@ -130,7 +148,7 @@ public class ReferenceService {
         return result;
     }
 
-    @PreAuthorize(ProjectAccess.PROJECT)
+    @PreAuthorize(ProjectAccess.READ)
     @Transactional(readOnly = true)
     public List<Reference> all(Long projectId) {
         List<Reference> all = new ArrayList<>(references.findAllByProjectId(projectId));
@@ -139,7 +157,7 @@ public class ReferenceService {
     }
 
     /** Existing reference with the same DOI or ISBN, if any. */
-    @PreAuthorize(ProjectAccess.PROJECT)
+    @PreAuthorize(ProjectAccess.READ)
     @Transactional(readOnly = true)
     public Optional<Reference> findDuplicate(Long projectId, ReferenceDraft draft, Long ignoreId) {
         String doi = draft.getDoi() == null ? null : draft.getDoi().strip().toLowerCase(Locale.ROOT);
@@ -155,12 +173,13 @@ public class ReferenceService {
                 .findFirst();
     }
 
-    @PreAuthorize(ProjectAccess.PROJECT)
+    @PreAuthorize(ProjectAccess.EDIT)
     @Transactional
     public long create(Long projectId, ReferenceDraft draft, Collection<Long> categoryIds) {
         draft.normalize();
         String key = CitationKeys.generate(draft, k -> references.existsByProjectIdAndCitationKey(projectId, k));
         Reference r = Reference.create(projectId, draft, key);
+        r.editedBy(ProjectAccess.requireCurrentUserId());
         r.assignCategories(categories.validIds(projectId, categoryIds));
         return references.save(r).getId();
     }
@@ -169,11 +188,19 @@ public class ReferenceService {
      * Updates a reference. {@code citationKey} may be null (unchanged); an invalid or already used key
      * is rejected with {@link IllegalArgumentException}.
      */
-    @PreAuthorize(ProjectAccess.PROJECT)
+    @PreAuthorize(ProjectAccess.EDIT)
     @Transactional
     public void update(
-            Long projectId, Long referenceId, ReferenceDraft draft, Collection<Long> categoryIds, String citationKey) {
+            Long projectId,
+            Long referenceId,
+            ReferenceDraft draft,
+            Collection<Long> categoryIds,
+            String citationKey,
+            Long expectedVersion) {
         Reference r = get(projectId, referenceId);
+        if (expectedVersion != null && !expectedVersion.equals(r.getVersion())) {
+            throw new StaleEditException("Dieser Titel", userNames.of(r.getUpdatedBy()));
+        }
         draft.normalize();
         if (citationKey != null
                 && !citationKey.isBlank()
@@ -189,18 +216,24 @@ public class ReferenceService {
             r.changeCitationKey(key);
         }
         r.apply(draft);
+        r.editedBy(ProjectAccess.requireCurrentUserId());
         r.assignCategories(categories.validIds(projectId, categoryIds));
-        references.save(r);
+        try {
+            references.save(r);
+        } catch (org.springframework.dao.OptimisticLockingFailureException e) {
+            throw new StaleEditException(
+                    "Dieser Titel", userNames.of(get(projectId, referenceId).getUpdatedBy()));
+        }
     }
 
-    @PreAuthorize(ProjectAccess.PROJECT)
+    @PreAuthorize(ProjectAccess.EDIT)
     @Transactional
     public void delete(Long projectId, Long referenceId) {
         references.delete(get(projectId, referenceId));
     }
 
     /** Imports BibTeX; entries with a DOI/ISBN already in the project are skipped. */
-    @PreAuthorize(ProjectAccess.PROJECT)
+    @PreAuthorize(ProjectAccess.EDIT)
     @Transactional
     public ImportResult importBibTex(Long projectId, String bibtex) {
         BibTexImporter.Result parsed = BibTexImporter.parse(bibtex);
@@ -223,6 +256,7 @@ public class ReferenceService {
                         draft,
                         CitationKeys.generate(draft, k -> references.existsByProjectIdAndCitationKey(projectId, k)));
             }
+            r.editedBy(ProjectAccess.requireCurrentUserId());
             references.save(r);
             imported++;
         }
@@ -274,9 +308,12 @@ public class ReferenceService {
         Map<Long, Long> counts = new LinkedHashMap<>();
         jdbc.sql("""
                         SELECT reference_entry_id, count(*) AS n FROM knowledge_item
-                        WHERE project_id = :p AND reference_entry_id IS NOT NULL GROUP BY reference_entry_id
+                        WHERE project_id = :p AND reference_entry_id IS NOT NULL
+                          AND (NOT private_item OR created_by = :u)
+                        GROUP BY reference_entry_id
                         """)
                 .param("p", projectId)
+                .param("u", ProjectAccess.requireCurrentUserId())
                 .query((rs, n) -> counts.put(rs.getLong(1), rs.getLong(2)))
                 .list();
         return counts;
@@ -284,9 +321,12 @@ public class ReferenceService {
 
     private Map<Long, Long> attachmentCounts(Long projectId) {
         Map<Long, Long> counts = new LinkedHashMap<>();
-        jdbc.sql(
-                        "SELECT reference_entry_id, count(*) FROM reference_attachment WHERE project_id = :p GROUP BY reference_entry_id")
+        jdbc.sql("""
+                        SELECT reference_entry_id, count(*) FROM reference_attachment
+                        WHERE project_id = :p AND (shared OR uploaded_by = :u) GROUP BY reference_entry_id
+                        """)
                 .param("p", projectId)
+                .param("u", ProjectAccess.requireCurrentUserId())
                 .query((rs, n) -> counts.put(rs.getLong(1), rs.getLong(2)))
                 .list();
         return counts;

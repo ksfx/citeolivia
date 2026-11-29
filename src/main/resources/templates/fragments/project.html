@@ -8,7 +8,11 @@
             <a th:href="@{/dashboard}" class="text-sm link link-hover text-base-content/70">← Alle Projekte</a>
             <h1 class="text-3xl mt-1" th:text="${project.name}">Projekt</h1>
         </div>
-        <span id="style-badge" class="badge badge-accent" title="Zitierstil des Projekts" th:text="${project.citationStyle.label}">APA 7</span>
+        <span class="flex flex-wrap items-center gap-2">
+            <span th:if="${role != null and role.name() != 'OWNER'}" class="badge badge-ghost"
+                  th:title="${role.description}" th:text="|Deine Rolle: ${role.label}|">Deine Rolle: Lesen</span>
+            <span id="style-badge" class="badge badge-accent" title="Zitierstil des Projekts" th:text="${project.citationStyle.label}">APA 7</span>
+        </span>
     </div>
     <nav role="tablist" class="tabs tabs-border mt-4 overflow-x-auto flex-nowrap">
         <a role="tab" class="tab whitespace-nowrap" th:classappend="${active == 'references'} ? 'tab-active'"
@@ -19,6 +23,8 @@
            th:href="@{/projects/{id}/categories(id=${project.id})}">Gliederung</a>
         <a role="tab" class="tab whitespace-nowrap" th:classappend="${active == 'bibliography'} ? 'tab-active'"
            th:href="@{/projects/{id}/bibliography(id=${project.id})}">Literaturverzeichnis &amp; Export</a>
+        <a role="tab" class="tab whitespace-nowrap" th:classappend="${active == 'members'} ? 'tab-active'"
+           th:href="@{/projects/{id}/members(id=${project.id})}">Mitglieder</a>
         <a role="tab" class="tab whitespace-nowrap" th:classappend="${active == 'settings'} ? 'tab-active'"
            th:href="@{/projects/{id}/settings(id=${project.id})}">Einstellungen</a>
     </nav>

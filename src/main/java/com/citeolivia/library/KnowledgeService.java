@@ -21,61 +21,82 @@ public class KnowledgeService {
     private final ReferenceRepository references;
     private final ProjectRepository projects;
     private final CategoryService categories;
+    private final UserNames userNames;
 
     KnowledgeService(
             KnowledgeItemRepository items,
             ReferenceRepository references,
             ProjectRepository projects,
-            CategoryService categories) {
+            CategoryService categories,
+            UserNames userNames) {
         this.items = items;
         this.references = references;
         this.projects = projects;
         this.categories = categories;
+        this.userNames = userNames;
     }
 
     /** Input for creating/updating a knowledge item. */
     public record Input(
-            KnowledgeType type, String coreStatement, String text, String pageRange, Collection<Long> categoryIds) {}
+            KnowledgeType type,
+            String coreStatement,
+            String text,
+            String pageRange,
+            Collection<Long> categoryIds,
+            boolean privateItem,
+            Long expectedVersion) {}
 
     /** Section of the knowledge organizer: a category (null = not assigned) with its items. */
     public record Section(CategoryNode category, List<KnowledgeView> items) {}
 
-    @PreAuthorize(ProjectAccess.PROJECT)
+    @PreAuthorize(ProjectAccess.EDIT)
     @Transactional
     public long create(Long projectId, Long referenceId, Input input) {
         if (referenceId != null) {
             references.findByIdAndProjectId(referenceId, projectId).orElseThrow(() -> new NotFoundException("Titel"));
         }
-        KnowledgeItem item = KnowledgeItem.create(projectId, referenceId);
+        KnowledgeItem item = KnowledgeItem.create(projectId, referenceId, ProjectAccess.requireCurrentUserId());
         apply(projectId, item, input);
         return items.save(item).getId();
     }
 
-    @PreAuthorize(ProjectAccess.PROJECT)
+    @PreAuthorize(ProjectAccess.EDIT)
     @Transactional
     public void update(Long projectId, Long itemId, Input input) {
-        KnowledgeItem item = get(projectId, itemId);
+        KnowledgeItem item = getEditable(projectId, itemId);
+        if (input.expectedVersion() != null && !input.expectedVersion().equals(item.getVersion())) {
+            throw new StaleEditException("Dieses Wissenselement", userNames.of(item.getUpdatedBy()));
+        }
         apply(projectId, item, input);
-        items.save(item);
+        try {
+            items.save(item);
+        } catch (org.springframework.dao.OptimisticLockingFailureException e) {
+            throw new StaleEditException("Dieses Wissenselement", null);
+        }
     }
 
-    @PreAuthorize(ProjectAccess.PROJECT)
+    @PreAuthorize(ProjectAccess.EDIT)
     @Transactional
     public void delete(Long projectId, Long itemId) {
-        items.delete(get(projectId, itemId));
+        items.delete(getEditable(projectId, itemId));
     }
 
-    @PreAuthorize(ProjectAccess.PROJECT)
+    @PreAuthorize(ProjectAccess.READ)
     @Transactional(readOnly = true)
     public KnowledgeView view(Long projectId, Long itemId) {
         KnowledgeItem item = get(projectId, itemId);
         Reference reference = item.getReferenceEntryId() == null
                 ? null
                 : references.findById(item.getReferenceEntryId()).orElse(null);
-        return toView(item, reference, style(projectId), outlineById(projectId));
+        return toView(
+                item,
+                reference,
+                style(projectId),
+                outlineById(projectId),
+                userNames.of(List.of(item.getCreatedBy() == null ? -1L : item.getCreatedBy())));
     }
 
-    @PreAuthorize(ProjectAccess.PROJECT)
+    @PreAuthorize(ProjectAccess.READ)
     @Transactional(readOnly = true)
     public List<KnowledgeView> forReference(Long projectId, Long referenceId) {
         Reference reference = references
@@ -83,8 +104,15 @@ public class KnowledgeService {
                 .orElseThrow(() -> new NotFoundException("Titel"));
         CitationStyle style = style(projectId);
         Map<Long, CategoryNode> outline = outlineById(projectId);
-        return items.findAllByProjectIdAndReferenceEntryIdOrderByCreatedAtAsc(projectId, referenceId).stream()
-                .map(i -> toView(i, reference, style, outline))
+        long me = ProjectAccess.requireCurrentUserId();
+        List<KnowledgeItem> visible =
+                items.findAllByProjectIdAndReferenceEntryIdOrderByCreatedAtAsc(projectId, referenceId).stream()
+                        .filter(k -> k.visibleTo(me))
+                        .toList();
+        Map<Long, String> authors =
+                userNames.of(visible.stream().map(KnowledgeItem::getCreatedBy).toList());
+        return visible.stream()
+                .map(i -> toView(i, reference, style, outline, authors))
                 .toList();
     }
 
@@ -93,7 +121,7 @@ public class KnowledgeService {
      * categories appears in each. Items without category come last. With {@code categoryId}, only that
      * category is returned.
      */
-    @PreAuthorize(ProjectAccess.PROJECT)
+    @PreAuthorize(ProjectAccess.READ)
     @Transactional(readOnly = true)
     public List<Section> organizer(Long projectId, Long categoryId) {
         CitationStyle style = style(projectId);
@@ -105,8 +133,14 @@ public class KnowledgeService {
 
         Map<Long, List<KnowledgeView>> byCategory = new LinkedHashMap<>();
         List<KnowledgeView> unassigned = new ArrayList<>();
-        for (KnowledgeItem item : items.findAllByProjectIdOrderByCreatedAtAsc(projectId)) {
-            KnowledgeView view = toView(item, refs.get(item.getReferenceEntryId()), style, outlineById);
+        long me = ProjectAccess.requireCurrentUserId();
+        List<KnowledgeItem> visible = items.findAllByProjectIdOrderByCreatedAtAsc(projectId).stream()
+                .filter(k -> k.visibleTo(me))
+                .toList();
+        Map<Long, String> authors =
+                userNames.of(visible.stream().map(KnowledgeItem::getCreatedBy).toList());
+        for (KnowledgeItem item : visible) {
+            KnowledgeView view = toView(item, refs.get(item.getReferenceEntryId()), style, outlineById, authors);
             if (view.categories().isEmpty()) {
                 unassigned.add(view);
             }
@@ -127,7 +161,7 @@ public class KnowledgeService {
     }
 
     /** The knowledge organizer as Markdown: outline headings with quotes and citations – a draft to write from. */
-    @PreAuthorize(ProjectAccess.PROJECT)
+    @PreAuthorize(ProjectAccess.READ)
     @Transactional(readOnly = true)
     public String organizerMarkdown(Long projectId) {
         Project project = projects.findById(projectId).orElseThrow(() -> new NotFoundException("Projekt"));
@@ -179,20 +213,39 @@ public class KnowledgeService {
         if (item.getReferenceEntryId() == null && type.isCitable()) {
             type = KnowledgeType.THOUGHT;
         }
+        long me = ProjectAccess.requireCurrentUserId();
+        boolean own = item.getCreatedBy() == null || item.getCreatedBy().equals(me);
+        // only the author decides whether an item is private; others keep it shared
+        boolean privateItem = own ? input.privateItem() : item.isPrivateItem();
         item.update(
                 type,
                 ProjectService.blankToNull(input.coreStatement()),
                 input.text().strip(),
                 ProjectService.blankToNull(input.pageRange()),
-                categories.validIds(projectId, input.categoryIds()));
+                categories.validIds(projectId, input.categoryIds()),
+                privateItem,
+                me);
     }
 
+    /** Visible item of the project; others' private items do not exist for the current user. */
     private KnowledgeItem get(Long projectId, Long itemId) {
-        return items.findByIdAndProjectId(itemId, projectId).orElseThrow(() -> new NotFoundException("Wissenselement"));
+        long me = ProjectAccess.requireCurrentUserId();
+        return items.findByIdAndProjectId(itemId, projectId)
+                .filter(k -> k.visibleTo(me))
+                .orElseThrow(() -> new NotFoundException("Wissenselement"));
+    }
+
+    /** Shared items can be changed by all editors, private ones only by their author. */
+    private KnowledgeItem getEditable(Long projectId, Long itemId) {
+        return get(projectId, itemId); // visible == editable for editors (private ones are only visible to the author)
     }
 
     private KnowledgeView toView(
-            KnowledgeItem item, Reference reference, CitationStyle style, Map<Long, CategoryNode> outline) {
+            KnowledgeItem item,
+            Reference reference,
+            CitationStyle style,
+            Map<Long, CategoryNode> outline,
+            Map<Long, String> authorNames) {
         String source = null;
         String citation = null;
         if (reference != null) {
@@ -207,7 +260,9 @@ public class KnowledgeService {
                 .filter(c -> item.categoryIds().contains(c.id()))
                 .sorted(java.util.Comparator.comparing(CategoryNode::number, KnowledgeService::compareNumbers))
                 .toList();
-        return new KnowledgeView(item, reference, source, citation, cats);
+        long me = ProjectAccess.requireCurrentUserId();
+        boolean mine = item.getCreatedBy() != null && item.getCreatedBy() == me;
+        return new KnowledgeView(item, reference, source, citation, cats, authorNames.get(item.getCreatedBy()), mine);
     }
 
     private Map<Long, CategoryNode> outlineById(Long projectId) {

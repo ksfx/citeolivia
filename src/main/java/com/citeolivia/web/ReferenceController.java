@@ -10,6 +10,7 @@ import com.citeolivia.library.Reference;
 import com.citeolivia.library.ReferenceDraft;
 import com.citeolivia.library.ReferenceService;
 import com.citeolivia.library.ReferenceType;
+import com.citeolivia.library.StaleEditException;
 import com.citeolivia.library.lookup.LookupService;
 import jakarta.validation.Valid;
 import java.util.Optional;
@@ -78,6 +79,7 @@ class ReferenceController {
 
     @GetMapping("/new")
     String newForm(@PathVariable Long projectId, @RequestParam(required = false) ReferenceType type, Model model) {
+        projects.requireEdit(projectId);
         model.addAttribute("form", ReferenceForm.empty(type));
         return formPage(projectId, model, null);
     }
@@ -85,6 +87,7 @@ class ReferenceController {
     /** htmx: re-renders the type-specific fields after the document type was changed. */
     @PostMapping("/fields")
     String fields(@PathVariable Long projectId, @ModelAttribute("form") ReferenceForm form, Model model) {
+        projects.requireEdit(projectId);
         model.addAttribute("outline", categories.outline(projectId));
         return "references/form :: fields";
     }
@@ -92,6 +95,7 @@ class ReferenceController {
     /** htmx: looks up a DOI/ISBN and returns the prefilled form. */
     @PostMapping("/lookup")
     String lookup(@PathVariable Long projectId, @RequestParam String identifier, Model model) {
+        projects.requireEdit(projectId);
         LookupService.Result result = lookup.lookup(identifier);
         model.addAttribute("lookupMessage", result.message());
         model.addAttribute("lookupFound", result.found());
@@ -127,11 +131,13 @@ class ReferenceController {
         model.addAttribute("knowledgeItems", knowledge.forReference(projectId, referenceId));
         model.addAttribute("knowledgeForm", KnowledgeForm.empty(KnowledgeType.QUOTE));
         model.addAttribute("attachments", attachments.list(projectId, referenceId));
+        model.addAttribute("authorship", references.authorship(projectId, referenceId));
         return "references/detail";
     }
 
     @GetMapping("/{referenceId}/edit")
     String editForm(@PathVariable Long projectId, @PathVariable Long referenceId, Model model) {
+        projects.requireEdit(projectId);
         Reference reference = references.get(projectId, referenceId);
         model.addAttribute("form", ReferenceForm.of(reference));
         return formPage(projectId, model, reference);
@@ -148,9 +154,17 @@ class ReferenceController {
         Reference reference = references.get(projectId, referenceId);
         if (!binding.hasErrors()) {
             try {
-                references.update(projectId, referenceId, form.toDraft(), form.getCategoryIds(), form.getCitationKey());
+                references.update(
+                        projectId,
+                        referenceId,
+                        form.toDraft(),
+                        form.getCategoryIds(),
+                        form.getCitationKey(),
+                        form.getVersion());
                 redirect.addFlashAttribute("message", "Änderungen gespeichert.");
                 return "redirect:/projects/" + projectId + "/references/" + referenceId;
+            } catch (StaleEditException e) {
+                binding.reject("stale", e.getMessage());
             } catch (IllegalArgumentException e) {
                 binding.rejectValue("citationKey", "invalid", e.getMessage());
             }

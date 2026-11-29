@@ -34,29 +34,43 @@ public class AttachmentService {
     /** File name and contents for download. */
     public record Content(String fileName, String contentType, byte[] data) {}
 
-    @PreAuthorize(ProjectAccess.PROJECT)
+    @PreAuthorize(ProjectAccess.READ)
     @Transactional(readOnly = true)
     public List<AttachmentInfo> list(Long projectId, Long referenceId) {
+        long me = ProjectAccess.requireCurrentUserId();
         return jdbc.sql("""
-                        SELECT id, reference_entry_id, file_name, size_bytes, created_at FROM reference_attachment
-                        WHERE project_id = :p AND reference_entry_id = :r ORDER BY created_at, id
+                        SELECT a.id, a.reference_entry_id, a.file_name, a.size_bytes, a.created_at, a.shared,
+                               u.display_name, a.uploaded_by
+                        FROM reference_attachment a LEFT JOIN app_user u ON u.id = a.uploaded_by
+                        WHERE a.project_id = :p AND a.reference_entry_id = :r AND (a.shared OR a.uploaded_by = :me)
+                        ORDER BY a.created_at, a.id
                         """)
                 .param("p", projectId)
                 .param("r", referenceId)
-                .query(AttachmentInfo.class)
+                .param("me", me)
+                .query((rs, n) -> new AttachmentInfo(
+                        rs.getLong(1),
+                        rs.getLong(2),
+                        rs.getString(3),
+                        rs.getLong(4),
+                        rs.getTimestamp(5).toInstant(),
+                        rs.getBoolean(6),
+                        rs.getString(7),
+                        rs.getLong(8) == me))
                 .list();
     }
 
     /** Number of attachments per reference of the project. */
-    @PreAuthorize(ProjectAccess.PROJECT)
+    @PreAuthorize(ProjectAccess.READ)
     @Transactional(readOnly = true)
     public Map<Long, Long> counts(Long projectId) {
         Map<Long, Long> counts = new LinkedHashMap<>();
         jdbc.sql("""
                         SELECT reference_entry_id, count(*) FROM reference_attachment
-                        WHERE project_id = :p GROUP BY reference_entry_id
+                        WHERE project_id = :p AND (shared OR uploaded_by = :me) GROUP BY reference_entry_id
                         """)
                 .param("p", projectId)
+                .param("me", ProjectAccess.requireCurrentUserId())
                 .query((rs, n) -> counts.put(rs.getLong(1), rs.getLong(2)))
                 .list();
         return counts;
@@ -66,9 +80,9 @@ public class AttachmentService {
      * Stores a PDF. Throws {@link IllegalArgumentException} with a user-facing message if the file is
      * empty, too large, not a PDF or already attached.
      */
-    @PreAuthorize(ProjectAccess.PROJECT)
+    @PreAuthorize(ProjectAccess.EDIT)
     @Transactional
-    public long add(Long projectId, Long referenceId, String originalFileName, byte[] data) {
+    public long add(Long projectId, Long referenceId, String originalFileName, byte[] data, boolean shared) {
         boolean referenceExists = jdbc.sql(
                         "SELECT EXISTS (SELECT 1 FROM reference_entry WHERE id = :r AND project_id = :p)")
                 .param("r", referenceId)
@@ -91,8 +105,9 @@ public class AttachmentService {
         try {
             return jdbc.sql("""
                             INSERT INTO reference_attachment
-                              (project_id, reference_entry_id, file_name, content_type, size_bytes, sha256, data)
-                            VALUES (:p, :r, :name, 'application/pdf', :size, :sha, :data) RETURNING id
+                              (project_id, reference_entry_id, file_name, content_type, size_bytes, sha256, data,
+                               uploaded_by, shared)
+                            VALUES (:p, :r, :name, 'application/pdf', :size, :sha, :data, :me, :shared) RETURNING id
                             """)
                     .param("p", projectId)
                     .param("r", referenceId)
@@ -100,6 +115,8 @@ public class AttachmentService {
                     .param("size", (long) data.length)
                     .param("sha", sha256(data))
                     .param("data", data)
+                    .param("me", ProjectAccess.requireCurrentUserId())
+                    .param("shared", shared)
                     .query(Long.class)
                     .single();
         } catch (DuplicateKeyException e) {
@@ -107,27 +124,52 @@ public class AttachmentService {
         }
     }
 
-    @PreAuthorize(ProjectAccess.PROJECT)
+    @PreAuthorize(ProjectAccess.READ)
     @Transactional(readOnly = true)
     public Content content(Long projectId, Long attachmentId) {
         Optional<Content> content = jdbc.sql("""
-                        SELECT file_name, content_type, data FROM reference_attachment WHERE id = :id AND project_id = :p
+                        SELECT file_name, content_type, data FROM reference_attachment
+                        WHERE id = :id AND project_id = :p AND (shared OR uploaded_by = :me)
                         """)
                 .param("id", attachmentId)
                 .param("p", projectId)
+                .param("me", ProjectAccess.requireCurrentUserId())
                 .query((rs, n) -> new Content(rs.getString(1), rs.getString(2), rs.getBytes(3)))
                 .optional();
         return content.orElseThrow(() -> new NotFoundException("Datei"));
     }
 
-    @PreAuthorize(ProjectAccess.PROJECT)
+    @PreAuthorize(ProjectAccess.EDIT)
     @Transactional
     public void delete(Long projectId, Long attachmentId) {
-        int deleted = jdbc.sql("DELETE FROM reference_attachment WHERE id = :id AND project_id = :p")
+        // shared files: every editor; private files: only the uploader (others cannot see them)
+        int deleted = jdbc.sql("""
+                        DELETE FROM reference_attachment
+                        WHERE id = :id AND project_id = :p AND (shared OR uploaded_by = :me)
+                        """)
                 .param("id", attachmentId)
                 .param("p", projectId)
+                .param("me", ProjectAccess.requireCurrentUserId())
                 .update();
         if (deleted == 0) {
+            throw new NotFoundException("Datei");
+        }
+    }
+
+    /** Changes who can see a file – only the uploader decides. */
+    @PreAuthorize(ProjectAccess.EDIT)
+    @Transactional
+    public void setShared(Long projectId, Long attachmentId, boolean shared) {
+        int updated = jdbc.sql("""
+                        UPDATE reference_attachment SET shared = :shared
+                        WHERE id = :id AND project_id = :p AND uploaded_by = :me
+                        """)
+                .param("shared", shared)
+                .param("id", attachmentId)
+                .param("p", projectId)
+                .param("me", ProjectAccess.requireCurrentUserId())
+                .update();
+        if (updated == 0) {
             throw new NotFoundException("Datei");
         }
     }

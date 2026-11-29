@@ -3,8 +3,22 @@ package com.citeolivia.library;
 import java.time.Instant;
 import java.util.Locale;
 
-/** Metadata of an attached file (without contents). */
-public record AttachmentInfo(Long id, Long referenceEntryId, String fileName, long sizeBytes, Instant createdAt) {
+/**
+ * Metadata of an attached file (without contents).
+ *
+ * @param shared visible to all project members (otherwise only to the uploader)
+ * @param uploadedBy display name of the uploader
+ * @param mine uploaded by the current user (only they can change the visibility)
+ */
+public record AttachmentInfo(
+        Long id,
+        Long referenceEntryId,
+        String fileName,
+        long sizeBytes,
+        Instant createdAt,
+        boolean shared,
+        String uploadedBy,
+        boolean mine) {
 
     /** "1,2 MB" */
     public String sizeLabel() {

@@ -6,6 +6,7 @@ import com.citeolivia.library.KnowledgeType;
 import com.citeolivia.library.KnowledgeView;
 import com.citeolivia.library.Project;
 import com.citeolivia.library.ProjectService;
+import com.citeolivia.library.StaleEditException;
 import jakarta.validation.Valid;
 import java.nio.charset.StandardCharsets;
 import org.springframework.http.ContentDisposition;
@@ -147,7 +148,14 @@ class KnowledgeController {
             model.addAttribute("outline", categories.outline(projectId));
             return "knowledge/card :: edit";
         }
-        knowledge.update(projectId, itemId, form.toInput());
+        try {
+            knowledge.update(projectId, itemId, form.toInput());
+        } catch (StaleEditException e) {
+            binding.reject("stale", e.getMessage());
+            model.addAttribute("k", knowledge.view(projectId, itemId));
+            model.addAttribute("outline", categories.outline(projectId));
+            return "knowledge/card :: edit";
+        }
         model.addAttribute("k", knowledge.view(projectId, itemId));
         return "knowledge/card :: card";
     }

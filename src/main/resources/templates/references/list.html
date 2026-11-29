@@ -23,7 +23,7 @@
                 <option th:each="c : ${outline}" th:value="${c.id}" th:text="${c.label()}" th:selected="${c.id == category}">1 Einleitung</option>
             </select>
         </form>
-        <a class="btn btn-primary" th:href="@{/projects/{id}/references/new(id=${project.id})}">+ Titel hinzufügen</a>
+        <a th:if="${canEdit}" class="btn btn-primary" th:href="@{/projects/{id}/references/new(id=${project.id})}">+ Titel hinzufügen</a>
     </div>
 
     <div id="results" th:fragment="results">
@@ -37,7 +37,7 @@
                 <h2 class="text-xl mt-3">Noch keine Literatur</h2>
                 <p class="text-base-content/70 max-w-md">Füge deinen ersten Titel hinzu – am schnellsten per DOI oder ISBN.
                     Vorhandene Literaturlisten kannst du unter „Literaturverzeichnis &amp; Export“ als BibTeX importieren.</p>
-                <a class="btn btn-primary mt-2" th:href="@{/projects/{id}/references/new(id=${project.id})}">Ersten Titel hinzufügen</a>
+                <a th:if="${canEdit}" class="btn btn-primary mt-2" th:href="@{/projects/{id}/references/new(id=${project.id})}">Ersten Titel hinzufügen</a>
             </div>
         </div>
 

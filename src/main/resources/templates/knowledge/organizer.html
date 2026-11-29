@@ -26,7 +26,7 @@
         </aside>
 
         <div class="lg:col-span-3 flex flex-col gap-6">
-            <details class="collapse collapse-arrow bg-base-100 border border-base-300" th:open="${openThought == true}">
+            <details th:if="${canEdit}" class="collapse collapse-arrow bg-base-100 border border-base-300" th:open="${openThought == true}">
                 <summary class="collapse-title font-semibold">+ Eigenen Gedanken notieren</summary>
                 <div class="collapse-content">
                     <form th:action="@{/projects/{id}/knowledge(id=${project.id})}" th:object="${knowledgeForm}" method="post">

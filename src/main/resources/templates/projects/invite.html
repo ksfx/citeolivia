@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('Einladung', ~{::main})}">
+<body>
+<main class="flex-1 flex justify-center items-start px-4 py-12">
+    <div class="card w-full max-w-md bg-base-100 border border-base-300">
+        <div class="card-body text-center items-center">
+            <div th:replace="~{fragments/auth-card :: brand('Einladung zu einem Projekt')}"></div>
+            <div th:if="${error}" role="alert" class="alert alert-error w-full" th:text="${error}">Fehler</div>
+            <th:block th:if="${invite}">
+                <p class="text-lg">Du wurdest eingeladen, im Projekt</p>
+                <p class="text-xl font-display font-semibold" th:text="|„${invite.projectName}“|">„Hausarbeit“</p>
+                <p>mitzuarbeiten – Rolle: <strong th:text="${invite.role.label}">Bearbeiten</strong>
+                    <span class="block text-sm text-base-content/70" th:text="|(${invite.role.description})|"></span></p>
+                <form th:action="@{/invite/{t}(t=${token})}" method="post" class="w-full mt-4">
+                    <button class="btn btn-primary w-full">Projekt beitreten</button>
+                </form>
+                <a class="link text-sm" th:href="@{/dashboard}">Nicht jetzt</a>
+            </th:block>
+            <th:block th:unless="${invite}">
+                <p>Dieser Einladungslink ist ungültig, abgelaufen oder wurde widerrufen.</p>
+                <p class="text-sm text-base-content/70">Bitte die Person, die dich eingeladen hat, um einen neuen Link.</p>
+                <a class="btn btn-ghost mt-2" th:href="@{/dashboard}">Zu meinen Projekten</a>
+            </th:block>
+        </div>
+    </div>
+</main>
+</body>
+</html>

@@ -8,8 +8,9 @@
             <span class="badge badge-sm"
                   th:classappend="${k.item.type.name() == 'QUOTE'} ? 'badge-primary' : (${k.item.type.name() == 'THOUGHT'} ? 'badge-secondary' : 'badge-accent')"
                   th:text="${k.item.type.label}">Zitat</span>
+            <span th:if="${k.item.privateItem}" class="badge badge-sm badge-ghost" title="Nur du siehst dieses Wissenselement">privat</span>
             <strong class="flex-1 min-w-40" th:text="${k.item.coreStatement}">Kernaussage</strong>
-            <span class="flex gap-1 ml-auto">
+            <span class="flex gap-1 ml-auto" th:if="${canEdit}">
                 <button class="btn btn-ghost btn-xs" type="button"
                         th:hx-get="@{/projects/{p}/knowledge/{k}/edit(p=${project.id},k=${k.item.id},source=${showSource == true})}"
                         hx-target="closest article" hx-swap="outerHTML">Bearbeiten</button>
@@ -27,6 +28,7 @@
             <a th:if="${showSource == true and k.reference != null}" class="link link-primary"
                th:href="@{/projects/{p}/references/{r}(p=${project.id},r=${k.reference.id})}" th:text="${k.source}">Müller 2020</a>
             <span th:each="c : ${k.categories}" class="badge badge-ghost badge-sm" th:text="${c.label()}">1 Einleitung</span>
+            <span th:if="${!k.mine and k.authorName != null}" class="ml-auto text-xs" th:text="|von ${k.authorName}|">von Anna</span>
         </div>
     </div>
 </article>
@@ -59,6 +61,11 @@
         <p class="text-sm text-error" th:if="${#fields.hasErrors('text')}" th:errors="*{text}"></p>
     </fieldset>
     <div th:replace="~{fragments/forms :: categories}"></div>
+    <!-- only the author decides about privacy (new items: always the current user) -->
+    <label th:if="${k == null or k.mine}" class="flex items-center gap-2 text-sm cursor-pointer mt-2">
+        <input type="checkbox" class="checkbox checkbox-sm" th:field="*{privateItem}">
+        <span>Privat – nur für mich sichtbar</span>
+    </label>
 </th:block>
 
 <!-- Inline edit form replacing a card. Expects ${k}, ${editForm}, ${outline}, ${showSource}. -->
@@ -66,6 +73,10 @@
     <form class="card-body p-4 gap-0" th:object="${editForm}"
           th:hx-post="@{/projects/{p}/knowledge/{k}(p=${project.id},k=${k.item.id},source=${showSource == true})}"
           hx-target="closest article" hx-swap="outerHTML">
+        <div th:if="${#fields.hasGlobalErrors()}" role="alert" class="alert alert-warning py-2 mb-2">
+            <span th:each="e : ${#fields.globalErrors()}" th:text="${e}"></span>
+        </div>
+        <input type="hidden" th:field="*{version}">
         <th:block th:replace="~{knowledge/card :: fields(${k.reference != null})}"></th:block>
         <div class="flex gap-2 mt-3">
             <button type="submit" class="btn btn-primary btn-sm">Speichern</button>

@@ -22,7 +22,7 @@ public class CategoryService {
     }
 
     /** All categories in outline order with numbers like "2.1". */
-    @PreAuthorize(ProjectAccess.PROJECT)
+    @PreAuthorize(ProjectAccess.READ)
     @Transactional(readOnly = true)
     public List<CategoryNode> outline(Long projectId) {
         List<Category> all = categories.findAllByProjectIdOrderByPositionAscIdAsc(projectId);
@@ -47,7 +47,7 @@ public class CategoryService {
         }
     }
 
-    @PreAuthorize(ProjectAccess.PROJECT)
+    @PreAuthorize(ProjectAccess.EDIT)
     @Transactional
     public long create(Long projectId, Long parentId, String name) {
         if (parentId != null) {
@@ -63,7 +63,7 @@ public class CategoryService {
                 .getId();
     }
 
-    @PreAuthorize(ProjectAccess.PROJECT)
+    @PreAuthorize(ProjectAccess.EDIT)
     @Transactional
     public void rename(Long projectId, Long categoryId, String name) {
         Category c = get(projectId, categoryId);
@@ -72,14 +72,14 @@ public class CategoryService {
     }
 
     /** Deletes the category with all subcategories; assignments are removed, references and quotes stay. */
-    @PreAuthorize(ProjectAccess.PROJECT)
+    @PreAuthorize(ProjectAccess.EDIT)
     @Transactional
     public void delete(Long projectId, Long categoryId) {
         categories.delete(get(projectId, categoryId));
     }
 
     /** Moves a category one position up (-1) or down (+1) among its siblings. */
-    @PreAuthorize(ProjectAccess.PROJECT)
+    @PreAuthorize(ProjectAccess.EDIT)
     @Transactional
     public void move(Long projectId, Long categoryId, int direction) {
         Category c = get(projectId, categoryId);

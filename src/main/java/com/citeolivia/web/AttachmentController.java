@@ -39,6 +39,7 @@ class AttachmentController {
             @PathVariable Long projectId,
             @PathVariable Long referenceId,
             @RequestParam(name = "files", required = false) List<MultipartFile> files,
+            @RequestParam(defaultValue = "false") boolean shared,
             RedirectAttributes redirect)
             throws IOException {
         projects.get(projectId); // access check before reading the upload
@@ -51,7 +52,7 @@ class AttachmentController {
                 continue;
             }
             try {
-                attachments.add(projectId, referenceId, file.getOriginalFilename(), file.getBytes());
+                attachments.add(projectId, referenceId, file.getOriginalFilename(), file.getBytes(), shared);
                 stored++;
             } catch (IllegalArgumentException e) {
                 errors.add(e.getMessage());
@@ -84,6 +85,23 @@ class AttachmentController {
                 .cacheControl(CacheControl.noStore().cachePrivate())
                 .contentType(MediaType.APPLICATION_PDF)
                 .body(content.data());
+    }
+
+    /** Uploader changes who can see the file (form post, back to the reference). */
+    @PostMapping("/attachments/{attachmentId}/visibility")
+    String visibility(
+            @PathVariable Long projectId,
+            @PathVariable Long attachmentId,
+            @RequestParam Long referenceId,
+            @RequestParam boolean shared,
+            RedirectAttributes redirect) {
+        attachments.setShared(projectId, attachmentId, shared);
+        redirect.addFlashAttribute(
+                "message",
+                shared
+                        ? "Die PDF ist jetzt für alle Projektmitglieder sichtbar."
+                        : "Die PDF ist jetzt nur für dich sichtbar.");
+        return "redirect:/projects/" + projectId + "/references/" + referenceId + "#files";
     }
 
     /** htmx: deletes the attachment and removes its row (empty response). */

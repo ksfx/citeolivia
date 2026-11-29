@@ -16,6 +16,7 @@
                     <span class="font-mono text-base-content/60 mr-1" th:text="${c.number}">1</span>
                     <span th:text="${c.name}">Einleitung</span>
                 </span>
+<th:block th:if="${canEdit}">
                 <form th:action="@{/projects/{p}/categories/{c}/move(p=${project.id},c=${c.id})}" method="post" class="inline">
                     <input type="hidden" name="direction" value="-1">
                     <button class="btn btn-ghost btn-xs" th:disabled="${c.first}" aria-label="Nach oben" title="Nach oben">↑</button>
@@ -44,10 +45,11 @@
                 <button class="btn btn-ghost btn-xs text-error"
                         th:hx-post="@{/projects/{p}/categories/{c}/delete(p=${project.id},c=${c.id})}"
                         th:hx-confirm="|Kategorie „${c.label()}“ samt Unterkategorien löschen? Titel und Wissenselemente bleiben erhalten, nur die Zuordnung entfällt.|">Löschen</button>
+                </th:block>
             </li>
             <li th:if="${#lists.isEmpty(outline)}" class="px-4 py-6 text-base-content/60">Noch keine Kategorien angelegt.</li>
         </ul>
-        <form class="flex flex-wrap gap-2 p-4 border-t border-base-300" th:action="@{/projects/{p}/categories(p=${project.id})}" method="post">
+        <form th:if="${canEdit}" class="flex flex-wrap gap-2 p-4 border-t border-base-300" th:action="@{/projects/{p}/categories(p=${project.id})}" method="post">
             <input class="input flex-1 min-w-60" name="name" required maxlength="200" placeholder="Neues Kapitel, z. B. Forschungsstand" aria-label="Name der Kategorie">
             <button class="btn btn-primary">Kategorie hinzufügen</button>
         </form>

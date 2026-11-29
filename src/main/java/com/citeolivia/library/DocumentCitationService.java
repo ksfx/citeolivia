@@ -37,7 +37,7 @@ public class DocumentCitationService {
      * In-text citations in the order of {@code citations}. An entry is {@code null} if the reference
      * does not exist in this project (deleted, or the document was linked to another project).
      */
-    @PreAuthorize(ProjectAccess.PROJECT)
+    @PreAuthorize(ProjectAccess.READ)
     @Transactional(readOnly = true)
     public List<String> inText(Long projectId, List<Citation> citations) {
         limit(citations.size());
@@ -53,7 +53,7 @@ public class DocumentCitationService {
     }
 
     /** Bibliography entries of the cited references (each once), in bibliography order. */
-    @PreAuthorize(ProjectAccess.PROJECT)
+    @PreAuthorize(ProjectAccess.READ)
     @Transactional(readOnly = true)
     public List<ReferenceSummary> bibliography(Long projectId, Collection<Long> referenceIds) {
         limit(referenceIds.size());

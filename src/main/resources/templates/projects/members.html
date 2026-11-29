@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(${project.name}, ~{::main})}">
+<body>
+<main class="flex-1 w-full max-w-6xl mx-auto px-4 lg:px-8 py-8">
+    <div th:replace="~{fragments/project :: projectHeader('members')}"></div>
+
+    <div class="grid lg:grid-cols-3 gap-6">
+        <section class="lg:col-span-2 card bg-base-100 border border-base-300">
+            <div class="card-body">
+                <h2 class="card-title">Mitglieder</h2>
+                <p class="grow-0 text-sm text-base-content/70">Alle Mitglieder arbeiten im selben Projekt: gemeinsame Literatur, Gliederung und
+                    Wissenselemente. In einem gemeinsamen Word-Dokument können alle mit Zugriff zitieren.</p>
+                <ul class="divide-y divide-base-300">
+                    <li th:each="m : ${members}" class="flex flex-wrap items-center gap-3 py-3">
+                        <span class="flex-1 min-w-40">
+                            <span class="font-semibold" th:text="${m.displayName}">Anna</span>
+                            <span th:if="${m.me}" class="text-base-content/60">(du)</span>
+                        </span>
+                        <th:block th:if="${canManage}">
+                            <form th:action="@{/projects/{p}/members/{u}/role(p=${project.id},u=${m.userId})}" method="post"
+                                  class="flex items-center gap-2">
+                                <select name="role" class="select select-sm w-auto" th:attr="aria-label=|Rolle von ${m.displayName}|">
+                                    <option th:each="r : ${roles}" th:value="${r}" th:text="${r.label}" th:selected="${r == m.role}">Lesen</option>
+                                </select>
+                                <button class="btn btn-sm btn-ghost">Ändern</button>
+                            </form>
+                            <button th:unless="${m.me}" class="btn btn-sm btn-ghost text-error"
+                                    th:hx-post="@{/projects/{p}/members/{u}/remove(p=${project.id},u=${m.userId})}"
+                                    th:hx-confirm="|${m.displayName} aus dem Projekt entfernen?|">Entfernen</button>
+                        </th:block>
+                        <span th:unless="${canManage}" class="badge badge-ghost" th:text="${m.role.label}">Lesen</span>
+                    </li>
+                </ul>
+                <div class="mt-2 text-sm text-base-content/70">
+                    <p th:each="r : ${roles}"><strong th:text="${r.label}">Lesen</strong>: <span th:text="${r.description}"></span></p>
+                </div>
+                <div class="card-actions mt-4">
+                    <button class="btn btn-outline btn-sm"
+                            th:hx-post="@{/projects/{p}/members/leave(p=${project.id})}"
+                            hx-confirm="Projekt verlassen? Du verlierst den Zugriff, bis dich jemand wieder einlädt.">Projekt verlassen</button>
+                </div>
+            </div>
+        </section>
+
+        <section th:if="${canManage}" class="card bg-base-100 border border-base-300 h-fit">
+            <div class="card-body">
+                <h2 class="card-title">Personen einladen</h2>
+                <p class="text-sm text-base-content/70">Erzeuge einen Link und schick ihn z. B. per Messenger oder Mail.
+                    Wer ihn öffnet und sich anmeldet oder registriert, wird Mitglied.</p>
+
+                <div th:if="${inviteUrl}" role="status" class="rounded-box border border-success bg-success/10 p-3 flex flex-col gap-2">
+                    <p class="font-semibold">Dein Einladungslink (<span th:text="${inviteRole.label}">Bearbeiten</span>):</p>
+                    <input class="input input-sm w-full font-mono text-xs bg-base-100 text-base-content" readonly
+                           th:value="${inviteUrl}" aria-label="Einladungslink">
+                    <p class="text-sm">Kopiere ihn jetzt – er wird aus Sicherheitsgründen nur einmal angezeigt.</p>
+                </div>
+
+                <form th:action="@{/projects/{p}/members/invitations(p=${project.id})}" method="post" class="flex flex-col gap-2">
+                    <label class="text-sm font-semibold" for="invite-role">Rolle</label>
+                    <select id="invite-role" name="role" class="select select-sm w-full">
+                        <option value="EDITOR">Bearbeiten</option>
+                        <option value="READER">Lesen</option>
+                    </select>
+                    <label class="text-sm font-semibold" for="invite-days">Gültig für</label>
+                    <select id="invite-days" name="days" class="select select-sm w-full">
+                        <option value="1">1 Tag</option>
+                        <option value="7" selected>7 Tage</option>
+                        <option value="30">30 Tage</option>
+                    </select>
+                    <button class="btn btn-primary btn-sm mt-2">Einladungslink erzeugen</button>
+                </form>
+
+                <div th:if="${!#lists.isEmpty(invitations)}" class="mt-4">
+                    <h3 class="font-semibold text-sm mb-2">Aktive Links</h3>
+                    <ul class="flex flex-col gap-2">
+                        <li th:each="i : ${invitations}" class="flex items-center gap-2 text-sm">
+                            <span class="flex-1">
+                                <span class="badge badge-ghost badge-sm" th:text="${i.role.label}">Bearbeiten</span>
+                                bis <span th:text="${i.expiresAtLabel()}">01.12.</span>
+                                · <span th:text="|${i.uses}× genutzt|">0× genutzt</span>
+                            </span>
+                            <form th:action="@{/projects/{p}/members/invitations/{i}/revoke(p=${project.id},i=${i.id})}" method="post">
+                                <button class="btn btn-ghost btn-xs text-error">Widerrufen</button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+    </div>
+</main>
+</body>
+</html>

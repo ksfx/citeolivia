@@ -7,6 +7,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import org.springframework.data.annotation.Id;
+import org.springframework.data.annotation.Version;
 import org.springframework.data.relational.core.mapping.MappedCollection;
 import org.springframework.data.relational.core.mapping.Table;
 
@@ -41,6 +42,12 @@ public class Reference {
     private String citationKey;
     private Instant createdAt;
     private Instant updatedAt;
+    private Long createdBy;
+    private Long updatedBy;
+
+    /** Optimistic locking: concurrent edits by several members are detected instead of overwritten. */
+    @Version
+    private Long version;
 
     @MappedCollection(idColumn = "reference_entry_id", keyColumn = "position")
     private List<Contributor> contributors = new ArrayList<>();
@@ -57,6 +64,14 @@ public class Reference {
         reference.citationKey = citationKey;
         reference.apply(draft);
         return reference;
+    }
+
+    /** Records who changed the reference last (and who created it, for new references). */
+    void editedBy(long userId) {
+        if (createdBy == null && id == null) {
+            createdBy = userId;
+        }
+        updatedBy = userId;
     }
 
     void apply(ReferenceDraft d) {
@@ -236,6 +251,18 @@ public class Reference {
 
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    public Long getCreatedBy() {
+        return createdBy;
+    }
+
+    public Long getUpdatedBy() {
+        return updatedBy;
+    }
+
+    public Long getVersion() {
+        return version;
     }
 
     public Instant getUpdatedAt() {
