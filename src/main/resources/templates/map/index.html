@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(${project.name}, ~{::main})}">
+<body>
+<main class="flex-1 w-full max-w-6xl mx-auto px-4 lg:px-8 py-8">
+    <div th:replace="~{fragments/project :: projectHeader('map')}"></div>
+
+    <p class="text-base-content/70 mb-4 max-w-3xl">Deine Titel nach Erscheinungsjahr und Zitationszahl. Linien zeigen,
+        welcher Titel welchen zitiert. <span class="text-primary font-semibold">Vorschläge</span> sind Titel, die deine
+        Quellen zitieren, die aber noch nicht im Projekt sind.</p>
+
+    <div id="map" th:hx-get="@{/projects/{id}/map/content(id=${project.id})}" hx-trigger="load" hx-swap="outerHTML">
+        <div class="card bg-base-100 border border-base-300">
+            <div class="card-body items-center py-24 text-base-content/70">
+                <span class="loading loading-spinner loading-lg text-primary"></span>
+                <p>Zitationsdaten werden bei OpenAlex abgefragt …</p>
+            </div>
+        </div>
+    </div>
+
+    <p class="mt-4 text-xs text-base-content/60">Daten: <a class="link" href="https://openalex.org" target="_blank" rel="noopener">OpenAlex</a>
+        (CC0). Übertragen werden nur die DOIs deiner Titel, keine persönlichen Daten. Zitationszahlen werden bis zu 14 Tage zwischengespeichert.</p>
+
+    <!-- htmx fragment -->
+    <div id="map" th:fragment="content" th:if="${map != null}" class="flex flex-col gap-6">
+        <div th:if="${map.error}" role="alert" class="alert alert-warning" th:text="${map.error}">OpenAlex nicht erreichbar</div>
+
+        <div th:if="${map.error == null and #lists.isEmpty(map.nodes)}" class="card bg-base-100 border border-base-300">
+            <div class="card-body items-center text-center py-14">
+                <h2 class="text-xl">Noch keine Karte möglich</h2>
+                <p class="text-base-content/70 max-w-md">Für die Karte brauchen deine Titel eine DOI. Füge Zeitschriftenaufsätze oder
+                    Bücher am besten per DOI hinzu.</p>
+                <a th:if="${canEdit}" class="btn btn-primary mt-2" th:href="@{/projects/{id}/references/new(id=${project.id})}">Titel per DOI hinzufügen</a>
+            </div>
+        </div>
+
+        <figure th:if="${!#lists.isEmpty(map.nodes)}" class="card bg-base-100 border border-base-300 overflow-x-auto">
+            <svg th:attr="viewBox=|0 0 ${map.width()} ${map.height()}|" class="w-full min-w-[640px] h-auto select-none"
+                 role="img" aria-labelledby="map-title map-desc" xmlns="http://www.w3.org/2000/svg">
+                <title id="map-title">Literaturkarte</title>
+                <desc id="map-desc" th:text="|${map.projectNodes()} Titel nach Erscheinungsjahr (waagerecht) und Zitationszahl (senkrecht, logarithmisch), ${#lists.size(map.suggestions)} Vorschläge|">Karte</desc>
+                <defs>
+                    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                        <path d="M 0 0 L 10 5 L 0 10 z" class="fill-base-content/35"/>
+                    </marker>
+                </defs>
+                <!-- grid and axes -->
+                <g class="text-[11px] fill-base-content/60">
+                    <th:block th:each="t : ${map.yTicks}">
+                        <line th:attr="x1=${map.plotLeft()},x2=${map.plotRight()},y1=${t.pos},y2=${t.pos}" class="stroke-base-300" stroke-width="1"/>
+                        <text th:attr="x=${map.plotLeft() - 8},y=${t.pos}" text-anchor="end" dominant-baseline="middle" th:text="${t.label}">100</text>
+                    </th:block>
+                    <th:block th:each="t : ${map.xTicks}">
+                        <line th:attr="x1=${t.pos},x2=${t.pos},y1=${map.plotTop()},y2=${map.plotBottom()}" class="stroke-base-300/60" stroke-width="1" stroke-dasharray="2 4"/>
+                        <text th:attr="x=${t.pos},y=${map.plotBottom() + 18}" text-anchor="middle" th:text="${t.label}">2015</text>
+                    </th:block>
+                    <text th:attr="x=${map.plotRight()},y=${map.height() - 4}" text-anchor="end" class="fill-base-content/50">Erscheinungsjahr →</text>
+                    <text x="8" y="14" class="fill-base-content/50">↑ Zitationen</text>
+                </g>
+                <!-- "cites" lines -->
+                <g fill="none" stroke-width="1.2">
+                    <line th:each="l : ${map.lines}" th:attr="x1=${l.x1},y1=${l.y1},x2=${l.x2},y2=${l.y2}"
+                          th:classappend="${l.toSuggestion} ? 'stroke-primary/35' : 'stroke-base-content/30'"
+                          th:attrappend="stroke-dasharray=${l.toSuggestion} ? '4 3' : null" marker-end="url(#arrow)"/>
+                </g>
+                <!-- nodes -->
+                <g th:each="n : ${map.nodes}">
+                    <a th:if="${!n.suggestion}" th:href="@{/projects/{p}/references/{r}(p=${project.id},r=${n.referenceId})}" class="group">
+                        <title th:text="${n.tooltip}">Titel</title>
+                        <circle th:attr="cx=${n.x},cy=${n.y}" r="7" class="fill-primary stroke-base-100 group-hover:fill-secondary" stroke-width="2"/>
+                        <text th:attr="x=${n.x},y=${n.y},dx=${n.labelLeft} ? -11 : 11,text-anchor=${n.labelLeft} ? 'end' : 'start'" dy="4"
+                              paint-order="stroke" stroke-width="4" stroke-linejoin="round"
+                              class="text-[11px] fill-base-content stroke-base-100 group-hover:underline" th:text="${n.label}">Müller 2020</text>
+                    </a>
+                    <a th:if="${n.suggestion}" th:href="|#vorschlag-${n.number}|" class="group">
+                        <title th:text="${n.tooltip}">Vorschlag</title>
+                        <circle th:attr="cx=${n.x},cy=${n.y}" r="9" class="fill-base-100 stroke-primary group-hover:fill-accent" stroke-width="2" stroke-dasharray="3 2"/>
+                        <text th:attr="x=${n.x},y=${n.y}" text-anchor="middle" dominant-baseline="central"
+                              class="text-[10px] font-semibold fill-primary" th:text="${n.label}">1</text>
+                    </a>
+                </g>
+            </svg>
+            <figcaption class="flex flex-wrap gap-x-6 gap-y-1 px-5 py-3 border-t border-base-300 text-sm text-base-content/70">
+                <span class="inline-flex items-center gap-2"><span class="size-3 rounded-full bg-primary"></span>Titel im Projekt</span>
+                <span class="inline-flex items-center gap-2"><span class="size-3.5 rounded-full border-2 border-dashed border-primary"></span>Vorschlag</span>
+                <span class="inline-flex items-center gap-2"><span class="w-5 border-t border-base-content/40"></span>zitiert</span>
+                <span th:if="${map.withoutDoi + map.notFound + map.withoutYear > 0}" class="ml-auto"
+                      th:text="|Nicht auf der Karte: ${map.withoutDoi} ohne DOI · ${map.notFound} nicht bei OpenAlex · ${map.withoutYear} ohne Jahr|">Nicht auf der Karte</span>
+            </figcaption>
+        </figure>
+
+        <section th:if="${!#lists.isEmpty(map.suggestions)}" class="card bg-base-100 border border-base-300">
+            <div class="card-body">
+                <h2 class="card-title">Vorschläge</h2>
+                <p class="text-sm text-base-content/70">Diese Titel werden von deinen Quellen zitiert, sind aber noch nicht im Projekt.</p>
+                <ol class="divide-y divide-base-300">
+                    <li th:each="s : ${map.suggestions}" th:id="|vorschlag-${s.number}|" class="flex flex-wrap items-center gap-3 py-3 scroll-mt-24">
+                        <span class="grid place-items-center size-7 rounded-full border-2 border-dashed border-primary text-primary text-sm font-semibold shrink-0"
+                              th:text="${s.number}">1</span>
+                        <span class="flex-1 min-w-60">
+                            <span class="font-semibold" th:text="${s.title}">Titel</span>
+                            <span class="block text-sm text-base-content/70">
+                                <span th:text="${s.year ?: 'o. J.'}">2014</span> ·
+                                <span th:text="|${s.citedBy} Zitationen|">100 Zitationen</span> ·
+                                <span th:text="${s.citedByProjectTitles == 1} ? 'zitiert von 1 deiner Titel' : |zitiert von ${s.citedByProjectTitles} deiner Titel|">zitiert von 2 deiner Titel</span> ·
+                                <a class="link" th:href="|https://doi.org/${s.doi}|" target="_blank" rel="noopener noreferrer" th:text="${s.doi}">DOI</a>
+                            </span>
+                        </span>
+                        <form th:if="${canEdit}" th:action="@{/projects/{p}/map/adopt(p=${project.id})}" method="post">
+                            <input type="hidden" name="doi" th:value="${s.doi}">
+                            <button class="btn btn-primary btn-sm">Übernehmen</button>
+                        </form>
+                    </li>
+                </ol>
+            </div>
+        </section>
+    </div>
+</main>
+</body>
+</html>

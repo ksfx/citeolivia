@@ -19,6 +19,8 @@
            th:href="@{/projects/{id}/references(id=${project.id})}">Literatur</a>
         <a role="tab" class="tab whitespace-nowrap" th:classappend="${active == 'knowledge'} ? 'tab-active'"
            th:href="@{/projects/{id}/knowledge(id=${project.id})}">Wissen</a>
+        <a role="tab" class="tab whitespace-nowrap" th:classappend="${active == 'map'} ? 'tab-active'"
+           th:href="@{/projects/{id}/map(id=${project.id})}">Karte</a>
         <a role="tab" class="tab whitespace-nowrap" th:classappend="${active == 'categories'} ? 'tab-active'"
            th:href="@{/projects/{id}/categories(id=${project.id})}">Gliederung</a>
         <a role="tab" class="tab whitespace-nowrap" th:classappend="${active == 'bibliography'} ? 'tab-active'"
