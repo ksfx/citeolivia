@@ -75,4 +75,17 @@ class MapLayoutTests {
         assertThat(draft.getDoi()).isEqualTo("10.48550/arxiv.1409.1556");
         assertThat(draft.authors()).extracting(c -> c.lastName()).containsExactly("Simonyan", "Zisserman");
     }
+
+    @Test
+    void hidesLabelsThatWouldOverlap() {
+        MapLayout.Result r = MapLayout.layout(
+                List.of(
+                        new MapLayout.Point("big", 2010, 5000, false, 12),
+                        new MapLayout.Point("near", 2010, 4800, false, 12),
+                        new MapLayout.Point("far", 1990, 10, false, 12)),
+                List.of());
+        assertThat(r.point("big").showLabel()).isTrue(); // most cited wins
+        assertThat(r.point("near").showLabel()).isFalse();
+        assertThat(r.point("far").showLabel()).isTrue();
+    }
 }

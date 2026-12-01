@@ -49,6 +49,18 @@ class HttpOpenAlexClient implements OpenAlexClient {
     }
 
     @Override
+    public Optional<OpenAlexWork> workByDoi(String doi) {
+        try {
+            String url = "https://api.openalex.org/works/doi:"
+                    + org.springframework.web.util.UriUtils.encodePath(doi, StandardCharsets.UTF_8)
+                    + "?" + FIELDS_REFS.substring(1);
+            return OpenAlexJson.works(get(url)).stream().findFirst();
+        } catch (org.springframework.web.client.HttpClientErrorException.NotFound e) {
+            return Optional.empty();
+        }
+    }
+
+    @Override
     public List<OpenAlexWork> worksById(Collection<String> ids) {
         return batched(List.copyOf(ids), "openalex_id:", FIELDS);
     }

@@ -68,7 +68,7 @@
                     <a th:if="${!n.suggestion}" th:href="@{/projects/{p}/references/{r}(p=${project.id},r=${n.referenceId})}" class="group">
                         <title th:text="${n.tooltip}">Titel</title>
                         <circle th:attr="cx=${n.x},cy=${n.y}" r="7" class="fill-primary stroke-base-100 group-hover:fill-secondary" stroke-width="2"/>
-                        <text th:attr="x=${n.x},y=${n.y},dx=${n.labelLeft} ? -11 : 11,text-anchor=${n.labelLeft} ? 'end' : 'start'" dy="4"
+                        <text th:if="${n.showLabel}" th:attr="x=${n.x},y=${n.y},dx=${n.labelLeft} ? -11 : 11,text-anchor=${n.labelLeft} ? 'end' : 'start'" dy="4"
                               paint-order="stroke" stroke-width="4" stroke-linejoin="round"
                               class="text-[11px] fill-base-content stroke-base-100 group-hover:underline" th:text="${n.label}">Müller 2020</text>
                     </a>

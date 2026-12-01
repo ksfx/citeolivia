@@ -23,6 +23,9 @@ class OpenAlexCache {
 
     static final Duration TTL = Duration.ofDays(14);
 
+    /** Upper bound for single lookups per map view (keeps the first load fast for big projects). */
+    static final int MAX_SINGLE_LOOKUPS = 40;
+
     private final OpenAlexClient client;
     private final JdbcClient jdbc;
 
@@ -62,10 +65,21 @@ class OpenAlexCache {
             }
         }
         if (!toFetch.isEmpty()) {
+            Set<String> requested = new HashSet<>(toFetch);
             for (OpenAlexWork w : client.worksByDoi(toFetch)) {
                 store(w);
-                if (w.doi() != null) {
+                if (w.doi() != null && requested.contains(w.doi())) {
                     result.put(w.doi(), w);
+                }
+            }
+            // not in the batch answer (e.g. merged versions with another canonical DOI): ask one by one
+            int single = 0;
+            for (String doi : toFetch) {
+                if (!result.containsKey(doi) && single++ < MAX_SINGLE_LOOKUPS) {
+                    client.workByDoi(doi).ifPresent(w -> {
+                        store(w);
+                        result.put(doi, w);
+                    });
                 }
             }
             for (String doi : toFetch) {

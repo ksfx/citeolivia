@@ -91,8 +91,12 @@ public class LiteratureMapService {
         Map<String, Reference> projectById = new LinkedHashMap<>();
         Map<String, OpenAlexWork> projectWorks = new LinkedHashMap<>();
         works.forEach((doi, w) -> {
-            projectById.put(w.id(), byDoi.get(doi));
-            projectWorks.put(w.id(), w);
+            Reference r = byDoi.get(doi);
+            // only works that belong to a project reference; two DOIs of the same work count once
+            if (r != null && !projectById.containsKey(w.id())) {
+                projectById.put(w.id(), r);
+                projectWorks.put(w.id(), w);
+            }
         });
         int notFound = byDoi.size() - projectWorks.size();
 
@@ -160,7 +164,8 @@ public class LiteratureMapService {
             if (year == null) {
                 withoutYear++;
             } else {
-                points.add(new MapLayout.Point(w.id(), year, w.citedBy(), false));
+                points.add(new MapLayout.Point(
+                        w.id(), year, w.citedBy(), false, (shortLabel(projectById.get(w.id())) + " " + year).length()));
             }
         }
         for (OpenAlexWork c : picked) {
@@ -184,7 +189,8 @@ public class LiteratureMapService {
                         p.x(),
                         p.y(),
                         true,
-                        p.labelLeft()));
+                        p.labelLeft(),
+                        p.showLabel()));
             } else {
                 Reference r = projectById.get(p.key());
                 OpenAlexWork w = projectWorks.get(p.key());
@@ -201,7 +207,8 @@ public class LiteratureMapService {
                         p.x(),
                         p.y(),
                         false,
-                        p.labelLeft()));
+                        p.labelLeft(),
+                        p.showLabel()));
             }
         }
         // suggestions first in the list so that project nodes are drawn on top
@@ -255,6 +262,11 @@ public class LiteratureMapService {
     private static LiteratureMap empty(int total, int withoutDoi, int notFound, String error) {
         return new LiteratureMap(
                 List.of(), List.of(), List.of(), List.of(), List.of(), total, withoutDoi, notFound, 0, error);
+    }
+
+    private static String shortLabel(Reference r) {
+        List<Contributor> people = r.authors().isEmpty() ? r.editors() : r.authors();
+        return people.isEmpty() ? shorten(r.getTitle()) : people.get(0).lastName();
     }
 
     private static Integer parseYear(String year) {

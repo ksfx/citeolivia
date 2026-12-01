@@ -65,7 +65,8 @@ public record LiteratureMap(
             String x,
             String y,
             boolean suggestion,
-            boolean labelLeft) {}
+            boolean labelLeft,
+            boolean showLabel) {}
 
     /** A work outside the project that is cited by project references. */
     public record Suggestion(

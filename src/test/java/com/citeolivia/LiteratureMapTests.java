@@ -54,10 +54,20 @@ class LiteratureMapTests {
                     DOI_CALLS.incrementAndGet();
                     return List.of(
                                     new OpenAlexWork("W1", "10.1000/a", "Titel A", 2020, 500, List.of("W2", "W9")),
-                                    new OpenAlexWork("W2", "10.1000/b", "Titel B", 2010, 5000, List.of("W9")))
+                                    new OpenAlexWork("W2", "10.1000/b", "Titel B", 2010, 5000, List.of("W9")),
+                                    // merged work: requested as arXiv DOI, answered with the published DOI
+                                    new OpenAlexWork("W3", "10.2139/ssrn.1", "Titel C", 2024, 50, List.of("W1")))
                             .stream()
-                            .filter(w -> dois.contains(w.doi()))
+                            .filter(w -> dois.contains(w.doi())
+                                    || (w.id().equals("W3") && dois.contains("10.48550/arxiv.1")))
                             .toList();
+                }
+
+                @Override
+                public Optional<OpenAlexWork> workByDoi(String doi) {
+                    return doi.equals("10.48550/arxiv.1")
+                            ? Optional.of(new OpenAlexWork("W3", "10.2139/ssrn.1", "Titel C", 2024, 50, List.of("W1")))
+                            : Optional.empty();
                 }
 
                 @Override
@@ -104,7 +114,9 @@ class LiteratureMapTests {
                 .getResponse()
                 .getRedirectedUrl();
         base = location.replace("/references", "");
-        for (String[] r : new String[][] {{"Titel A", "10.1000/a"}, {"Titel B", "10.1000/b"}, {"Ohne DOI", ""}}) {
+        for (String[] r : new String[][] {
+            {"Titel A", "10.1000/a"}, {"Titel B", "10.1000/b"}, {"Titel C", "10.48550/arXiv.1"}, {"Ohne DOI", ""}
+        }) {
             mvc.perform(post(base + "/references")
                     .cookie(alice)
                     .with(csrf())
@@ -140,6 +152,9 @@ class LiteratureMapTests {
                 .andExpect(content().string(containsString("Der Klassiker")))
                 .andExpect(content().string(containsString("zitiert von 2 deiner Titel")))
                 .andExpect(content().string(containsString("1 ohne DOI")))
+                // merged work (other canonical DOI) is placed, not reported as unknown – regression for a crash
+                .andExpect(content().string(containsString("Titel C")))
+                .andExpect(content().string(containsString("0 nicht bei OpenAlex")))
                 .andExpect(content().string(not(containsString("<html"))));
         // second view comes from the cache
         mvc.perform(get(base + "/map/content").cookie(alice));

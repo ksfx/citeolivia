@@ -11,6 +11,12 @@ public interface OpenAlexClient {
     /** Works with these DOIs, including their references. Unknown DOIs are simply missing. */
     List<OpenAlexWork> worksByDoi(Collection<String> dois);
 
+    /**
+     * One work by DOI, with references. Unlike the batch filter this also resolves DOIs of works that
+     * OpenAlex merged with another version (the returned work may then carry a different DOI).
+     */
+    Optional<OpenAlexWork> workByDoi(String doi);
+
     /** Works with these OpenAlex ids (without references). */
     List<OpenAlexWork> worksById(Collection<String> ids);
 
