@@ -141,7 +141,10 @@ class WordAddinTests {
                 .andExpect(header().string("X-Frame-Options", "DENY"))
                 .andExpect(content().string(containsString("CiteOlivia für Word")))
                 .andExpect(content().string(containsString("href=\"/word/manifest.xml\"")))
-                .andExpect(content().string(containsString("Kataloge vertrauenswürdiger Add-Ins")));
+                .andExpect(content().string(containsString("Kataloge vertrauenswürdiger Add-Ins")))
+                .andExpect(content().string(containsString("Lass Claude Code das machen")))
+                .andExpect(content()
+                        .string(containsString("ausschließlich von https://www.citeolivia.com/word/manifest.xml")));
         mvc.perform(get("/word/taskpane-preview.png")).andExpect(status().isOk());
         mvc.perform(get("/")).andExpect(content().string(containsString("href=\"/word-add-in\"")));
         mvc.perform(get("/dashboard").cookie(aliceApp))

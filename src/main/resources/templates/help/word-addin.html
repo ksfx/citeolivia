@@ -78,6 +78,41 @@
         <h2 class="text-3xl">Installation</h2>
         <p class="mt-2 text-base-content/75 max-w-prose">Wähle dein System. Die Einrichtung machst du nur einmal, Updates kommen danach automatisch.</p>
 
+        <!-- Let Claude Code do the installation (prompts are plain text to select, no custom JavaScript) -->
+        <div class="mt-6 rounded-box border border-primary/30 bg-accent p-6 lg:p-8">
+            <div class="flex flex-wrap items-center gap-3">
+                <span class="badge badge-primary">Abkürzung</span>
+                <h3 class="font-semibold text-xl">Keine Lust auf Ordner und Einstellungen? Lass Claude Code das machen.</h3>
+            </div>
+            <p class="mt-3 text-base-content/80 max-w-prose">
+                Wenn du <a class="link link-primary" href="https://claude.com/claude-code" target="_blank" rel="noopener">Claude Code</a>
+                auf deinem Computer nutzt, öffne es in einem Terminal und füge den passenden Auftrag ein. Claude Code erledigt die
+                Schritte unten für dich und fragt vor jeder Änderung an deinem System nach. Lies die Befehle kurz, bevor du zustimmst.
+            </p>
+            <div class="mt-6 grid lg:grid-cols-2 gap-6">
+                <div class="min-w-0">
+                    <h4 class="font-semibold">Auftrag für Windows</h4>
+                    <pre class="mt-2 p-4 rounded-field bg-base-100 border border-base-300 text-sm whitespace-pre-wrap [overflow-wrap:anywhere] select-all font-mono" aria-label="Auftrag für Claude Code unter Windows">Installiere bitte das CiteOlivia-Add-in für Word auf diesem Windows-PC, so wie es unter https://www.citeolivia.com/word-add-in im Reiter „Windows“ beschrieben ist:
+1. Lade die Add-in-Datei ausschließlich von https://www.citeolivia.com/word/manifest.xml herunter und speichere sie als C:\CiteOlivia-Addin\citeolivia-word-addin.xml.
+2. Gib den Ordner C:\CiteOlivia-Addin nur für meinen Benutzer frei und nenne mir den Netzwerkpfad (\\COMPUTERNAME\CiteOlivia-Addin).
+3. Trage diesen Netzwerkpfad in Word als vertrauenswürdigen Add-in-Katalog ein, mit „Im Menü anzeigen“.
+Erkläre mir vor jedem Schritt kurz, was du tust, und frag vor jeder Änderung am System nach. Ändere sonst nichts. Sag mir am Ende, wie ich das Add-in in Word hinzufüge.</pre>
+                </div>
+                <div class="min-w-0">
+                    <h4 class="font-semibold">Auftrag für den Mac</h4>
+                    <pre class="mt-2 p-4 rounded-field bg-base-100 border border-base-300 text-sm whitespace-pre-wrap [overflow-wrap:anywhere] select-all font-mono" aria-label="Auftrag für Claude Code auf dem Mac">Installiere bitte das CiteOlivia-Add-in für Word auf diesem Mac, so wie es unter https://www.citeolivia.com/word-add-in im Reiter „Mac“ beschrieben ist:
+1. Lade die Add-in-Datei ausschließlich von https://www.citeolivia.com/word/manifest.xml herunter.
+2. Speichere sie als citeolivia-word-addin.xml im Ordner ~/Library/Containers/com.microsoft.Word/Data/Documents/wef/ (lege den Ordner „wef“ an, falls er fehlt).
+3. Falls Word gerade läuft, frag mich, bevor du es beendest.
+Erkläre mir vor jedem Schritt kurz, was du tust, und frag vor jeder Änderung am System nach. Ändere sonst nichts. Sag mir am Ende, wie ich das Add-in in Word öffne.</pre>
+                </div>
+            </div>
+            <p class="mt-4 text-sm text-base-content/60">
+                Tipp: Ein Klick in den Kasten markiert den ganzen Auftrag, dann kopieren. Für <strong>Word im Browser</strong> brauchst du
+                Claude Code nicht, das geht mit drei Klicks (Reiter unten). Lieber selbst machen? Die Anleitung Schritt für Schritt folgt hier.
+            </p>
+        </div>
+
         <div class="tabs tabs-lift mt-6">
             <!-- Windows -->
             <input type="radio" name="system" class="tab" aria-label="Windows" checked>
