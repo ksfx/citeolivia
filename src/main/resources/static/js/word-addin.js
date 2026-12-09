@@ -12,6 +12,8 @@
     var TAG_CITE = "citeolivia:cite:";
     var TAG_BIB = "citeolivia:bibliography";
     var SETTING_PROJECT = "citeolivia.projectId";
+    /** Text of the bibliography as last written by the add-in (to detect own text typed into it). */
+    var SETTING_BIB_TEXT = "citeolivia.bibliographyText";
 
     var NO_ACCESS = "Du hast keinen Zugriff (mehr) auf dieses Projekt. "
         + "Bitte die Person, der das Projekt gehört, um eine Einladung.";
@@ -106,6 +108,47 @@
         return { referenceId: id, pages: pages };
     }
 
+    /**
+     * Splits the text of a citation control into the citation itself and foreign text around it.
+     * All citation styles produce exactly one parenthesized group, e.g. "(Müller, 2020, S. 3)".
+     * Returns {before, after} (text outside that group), or null if the text cannot be split
+     * safely (no or several top-level groups, unbalanced parentheses) – then nothing is touched.
+     */
+    function splitCitation(text) {
+        var depth = 0;
+        var start = -1;
+        var groups = [];
+        for (var i = 0; i < text.length; i++) {
+            var ch = text.charAt(i);
+            if (ch === "(") {
+                if (depth === 0) {
+                    start = i;
+                }
+                depth++;
+            } else if (ch === ")") {
+                depth--;
+                if (depth < 0) {
+                    return null;
+                }
+                if (depth === 0) {
+                    groups.push([start, i]);
+                }
+            }
+        }
+        if (depth !== 0 || groups.length !== 1) {
+            return null;
+        }
+        return { before: text.substring(0, groups[0][0]), after: text.substring(groups[0][1] + 1) };
+    }
+
+    function normalizeText(text) {
+        return String(text == null ? "" : text).replace(/\s+/g, " ").trim();
+    }
+
+    function plural(n, one, many) {
+        return n + " " + (n === 1 ? one : many);
+    }
+
     function fail(error) {
         showStatus("error", (error && error.message) || String(error));
     }
@@ -138,6 +181,10 @@
                     var control = range.insertContentControl();
                     control.tag = citeTag(referenceId, pages);
                     control.title = "Zitat · CiteOlivia";
+                    // Locked content: text typed next to the citation can never end up inside it
+                    // (and be overwritten on the next update). Deleting the whole citation stays possible.
+                    control.cannotEdit = true;
+                    control.cannotDelete = false;
                     control.getRange("After").select();
                     return context.sync();
                 }).then(function () {
@@ -158,7 +205,7 @@
         showStatus("info", "Dokument wird aktualisiert …");
         Word.run(function (context) {
             var controls = context.document.contentControls;
-            controls.load("items/tag");
+            controls.load("items/tag,items/text,items/cannotEdit");
             return context.sync().then(function () {
                 var cites = [];
                 var bibs = [];
@@ -182,13 +229,40 @@
                     var texts = results[0];
                     var html = results[1];
                     var missing = 0;
+                    var rescued = 0;
+                    var skipped = [];
+
+                    // Never overwrite text the user typed into a citation: move it out of the control
+                    // first, or leave the citation untouched if that is not possible.
                     cites.forEach(function (c, i) {
-                        if (texts[i]) {
-                            c.control.insertText(texts[i], "Replace");
-                        } else {
+                        if (!texts[i]) {
                             missing++;
+                            return;
                         }
+                        var current = c.control.text || "";
+                        var parts = normalizeText(current) === "" ? { before: "", after: "" } : splitCitation(current);
+                        if (!parts) {
+                            skipped.push(c.control);
+                            return;
+                        }
+                        if (parts.before || parts.after) {
+                            var whole = c.control.getRange("Whole");
+                            if (parts.before) {
+                                whole.insertText(parts.before, "Before");
+                            }
+                            if (parts.after) {
+                                whole.insertText(parts.after, "After");
+                            }
+                            rescued++;
+                        }
+                        c.control.cannotEdit = false;
+                        c.control.insertText(texts[i], "Replace");
+                        c.control.cannotEdit = true;
                     });
+
+                    var storedBib = inWord ? Office.context.document.settings.get(SETTING_BIB_TEXT) : null;
+                    var writtenBibs = [];
+                    var bibSkipped = 0;
                     if (html !== null) {
                         if (bibs.length === 0) {
                             var paragraph = context.document.getSelection().paragraphs.getLast()
@@ -196,18 +270,71 @@
                             var control = paragraph.insertContentControl();
                             control.tag = TAG_BIB;
                             control.title = "Literaturverzeichnis · CiteOlivia";
-                            bibs.push(control);
+                            control.cannotDelete = false;
+                            // Empty paragraph after the bibliography, so that writing on below it never
+                            // happens inside the (locked) bibliography.
+                            control.insertParagraph("", "After");
+                            control.insertHtml(html, "Replace");
+                            control.cannotEdit = true;
+                            writtenBibs.push(control);
+                        } else {
+                            bibs.forEach(function (bib) {
+                                // Unchanged since the add-in wrote it? Otherwise own text was typed into it.
+                                var unchanged = storedBib != null
+                                    ? normalizeText(bib.text) === storedBib
+                                    : bib.cannotEdit === true;
+                                if (!unchanged) {
+                                    bibSkipped++;
+                                    skipped.push(bib);
+                                    return;
+                                }
+                                bib.cannotEdit = false;
+                                bib.insertHtml(html, "Replace");
+                                bib.cannotEdit = true;
+                                writtenBibs.push(bib);
+                            });
                         }
-                        bibs.forEach(function (bib) { bib.insertHtml(html, "Replace"); });
+                    }
+                    writtenBibs.forEach(function (bib) { bib.load("text"); });
+                    if (skipped.length > 0) {
+                        skipped[0].select(); // show the user where
                     }
                     return context.sync().then(function () {
-                        var message = cites.length + (cites.length === 1 ? " Zitat" : " Zitate") + " aktualisiert";
-                        if (html !== null) {
-                            message += ", Literaturverzeichnis mit " + ids.length + (ids.length === 1 ? " Titel" : " Titeln");
+                        if (writtenBibs.length > 0 && inWord) {
+                            var settings = Office.context.document.settings;
+                            settings.set(SETTING_BIB_TEXT, normalizeText(writtenBibs[0].text));
+                            settings.saveAsync();
+                        }
+                        var updated = cites.length - missing - (skipped.length - bibSkipped);
+                        var message = plural(updated, "Zitat", "Zitate") + " aktualisiert";
+                        if (writtenBibs.length > 0) {
+                            message += ", Literaturverzeichnis mit " + plural(ids.length, "Titel", "Titeln");
                         }
                         message += ".";
+                        var problems = [];
+                        if (rescued > 0) {
+                            problems.push(plural(rescued, "Zitat enthielt", "Zitate enthielten")
+                                + " eigenen Text. Er steht jetzt direkt neben dem Zitat, bitte kurz prüfen.");
+                        }
+                        if (skipped.length - bibSkipped > 0) {
+                            problems.push(plural(skipped.length - bibSkipped, "Zitat wurde", "Zitate wurden")
+                                + " nicht aktualisiert, weil darin eigener Text steht. Nimm den Text aus dem Rahmen"
+                                + " „Zitat · CiteOlivia“ heraus und aktualisiere erneut.");
+                        }
+                        if (bibSkipped > 0) {
+                            problems.push("Das Literaturverzeichnis wurde nicht ersetzt, weil darin eigener Text stehen könnte."
+                                + " Verschiebe eigenen Text heraus, lösche das Verzeichnis (Rahmen anklicken, Entf)"
+                                + " und füge es neu ein.");
+                        }
+                        if (skipped.length > 0) {
+                            problems.push("Die Stelle ist markiert.");
+                        }
                         if (missing > 0) {
-                            showStatus("error", message + " " + missing + " Zitat(e) verweisen auf Titel, die es in diesem Projekt nicht gibt.");
+                            problems.push(plural(missing, "Zitat verweist", "Zitate verweisen")
+                                + " auf Titel, die es in diesem Projekt nicht gibt.");
+                        }
+                        if (problems.length > 0) {
+                            showStatus(skipped.length > 0 || missing > 0 ? "error" : "info", message + " " + problems.join(" "));
                         } else {
                             showStatus("success", message);
                         }
