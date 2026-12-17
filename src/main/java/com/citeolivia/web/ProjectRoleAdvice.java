@@ -23,7 +23,8 @@ import org.springframework.web.servlet.HandlerMapping;
             BibliographyController.class,
             AttachmentController.class,
             MembersController.class,
-            MapController.class
+            MapController.class,
+            MatrixController.class
         })
 class ProjectRoleAdvice {
 

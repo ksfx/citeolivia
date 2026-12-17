@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Cells of the literature matrix (htmx). Expects project, cell, referenceId, criterionId, canEdit. -->
+    <div th:fragment="cellView" th:id="|cell-${referenceId}-${criterionId}|" class="min-h-8">
+    <p th:if="${cellError}" class="text-error text-xs" th:text="${cellError}"></p>
+    <button th:if="${canEdit}" type="button" class="w-full text-left rounded-field hover:bg-base-200 p-1 -m-1 min-h-8"
+            th:hx-get="@{/projects/{p}/matrix/cells/{r}/{c}/edit(p=${project.id},r=${referenceId},c=${criterionId})}"
+            th:hx-target="|#cell-${referenceId}-${criterionId}|" hx-swap="outerHTML"
+            th:attr="aria-label=${cell == null} ? 'Zelle ausfüllen' : 'Zelle bearbeiten'">
+        <th:block th:replace="~{matrix/cell :: cellContent}"></th:block>
+    </button>
+    <div th:unless="${canEdit}"><th:block th:replace="~{matrix/cell :: cellContent}"></th:block></div>
+</div>
+
+<th:block th:fragment="cellContent">
+    <span th:if="${cell == null}" class="text-base-content/30">–</span>
+    <th:block th:if="${cell != null}">
+        <span class="whitespace-pre-line" th:text="${cell.text}">Text</span>
+        <span th:if="${cell.pageRange != null}" class="block text-xs text-base-content/60" th:text="${cell.pageLabel()}">S. 12</span>
+        <span th:if="${cell.knowledgeItemId != null}" class="badge badge-accent badge-xs mt-1" title="Auch als Wissenselement gespeichert">Wissen</span>
+    </th:block>
+</th:block>
+
+<form th:fragment="cellEdit" th:id="|cell-${referenceId}-${criterionId}|" class="flex flex-col gap-1"
+      th:hx-post="@{/projects/{p}/matrix/cells/{r}/{c}(p=${project.id},r=${referenceId},c=${criterionId})}"
+      hx-swap="outerHTML">
+    <textarea class="textarea textarea-sm w-full" name="text" rows="3" maxlength="2000" aria-label="Eintrag"
+              th:text="${cell != null} ? ${cell.text} : ''" autofocus></textarea>
+    <input class="input input-xs w-full" name="pageRange" maxlength="50" placeholder="Seite(n)" aria-label="Seite(n)"
+           th:value="${cell != null} ? ${cell.pageRange} : ''">
+    <label class="flex items-center gap-1 text-xs cursor-pointer">
+        <input type="checkbox" name="asKnowledge" value="true" class="checkbox checkbox-xs"
+               th:checked="${cell != null and cell.knowledgeItemId != null}">
+        <span>auch als Wissenselement</span>
+    </label>
+    <div class="flex gap-1">
+        <button class="btn btn-primary btn-xs">Speichern</button>
+        <button type="button" class="btn btn-ghost btn-xs"
+                th:hx-get="@{/projects/{p}/matrix/cells/{r}/{c}(p=${project.id},r=${referenceId},c=${criterionId})}"
+                th:hx-target="|#cell-${referenceId}-${criterionId}|" hx-swap="outerHTML">Abbrechen</button>
+    </div>
+</form>
+</body>
+</html>

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(${project.name}, ~{::main})}">
+<body>
+<main class="flex-1 w-full max-w-7xl mx-auto px-4 lg:px-8 py-8">
+    <div th:replace="~{fragments/project :: projectHeader('matrix')}"></div>
+
+    <div class="flex flex-wrap items-start justify-between gap-4 mb-4">
+        <p class="text-base-content/70 max-w-3xl">Vergleiche deine Titel nach eigenen Kriterien, z. B. Methode, Stichprobe, Ergebnis.
+            Klick in eine Zelle, um sie auszufüllen. Auf Wunsch wird der Eintrag auch als Wissenselement beim Titel gespeichert.</p>
+        <div class="flex gap-2">
+            <a class="btn btn-sm btn-outline" th:href="@{/projects/{id}/matrix/export.csv(id=${project.id})}">CSV</a>
+            <a class="btn btn-sm btn-outline" th:href="@{/projects/{id}/matrix/export.md(id=${project.id})}">Markdown</a>
+        </div>
+    </div>
+
+    <form th:if="${canEdit}" class="flex flex-wrap gap-2 mb-4" th:action="@{/projects/{id}/matrix/criteria(id=${project.id})}" method="post">
+        <input class="input input-sm flex-1 min-w-60 max-w-md" name="name" required maxlength="100"
+               placeholder="Neues Kriterium, z. B. Methode" aria-label="Neues Kriterium">
+        <button class="btn btn-sm btn-primary">Kriterium hinzufügen</button>
+    </form>
+
+    <div th:if="${#lists.isEmpty(matrix.rows)}" class="card bg-base-100 border border-base-300">
+        <div class="card-body items-center text-center">
+            <h2 class="text-xl">Noch keine Titel</h2>
+            <p class="text-base-content/70">Füge unter „Literatur“ Titel hinzu – sie erscheinen hier als Zeilen.</p>
+        </div>
+    </div>
+    <div th:if="${!#lists.isEmpty(matrix.rows) and #lists.isEmpty(matrix.criteria)}" role="alert" class="alert mb-4">
+        Lege oben ein erstes Kriterium an. Es wird zur Spalte der Matrix.
+    </div>
+
+    <div th:if="${!#lists.isEmpty(matrix.rows) and !#lists.isEmpty(matrix.criteria)}"
+         class="overflow-x-auto bg-base-100 rounded-box border border-base-300 max-h-[75vh]">
+        <table class="table table-sm table-pin-rows table-pin-cols">
+            <thead>
+            <tr>
+                <th class="min-w-64 bg-base-200">Titel</th>
+                <th th:each="c, s : ${matrix.criteria}" class="min-w-56 align-top bg-base-200">
+                    <div class="flex items-center gap-1">
+                        <span class="flex-1" th:text="${c.name}">Methode</span>
+                        <th:block th:if="${canEdit}">
+                            <form th:action="@{/projects/{p}/matrix/criteria/{c}/move(p=${project.id},c=${c.id})}" method="post" class="inline">
+                                <input type="hidden" name="direction" value="-1">
+                                <button class="btn btn-ghost btn-xs px-1" th:disabled="${s.first}" title="Nach links" aria-label="Nach links">←</button>
+                            </form>
+                            <form th:action="@{/projects/{p}/matrix/criteria/{c}/move(p=${project.id},c=${c.id})}" method="post" class="inline">
+                                <input type="hidden" name="direction" value="1">
+                                <button class="btn btn-ghost btn-xs px-1" th:disabled="${s.last}" title="Nach rechts" aria-label="Nach rechts">→</button>
+                            </form>
+                            <details class="dropdown dropdown-end">
+                                <summary class="btn btn-ghost btn-xs px-1" title="Bearbeiten" aria-label="Kriterium bearbeiten">⋯</summary>
+                                <div class="dropdown-content z-20 card bg-base-100 border border-base-300 p-3 w-72 flex flex-col gap-2 font-normal">
+                                    <form class="flex gap-2" th:action="@{/projects/{p}/matrix/criteria/{c}/rename(p=${project.id},c=${c.id})}" method="post">
+                                        <input class="input input-sm flex-1" name="name" th:value="${c.name}" required maxlength="100" aria-label="Neuer Name">
+                                        <button class="btn btn-primary btn-sm">OK</button>
+                                    </form>
+                                    <form th:action="@{/projects/{p}/matrix/criteria/{c}/delete(p=${project.id},c=${c.id})}" method="post">
+                                        <button class="btn btn-ghost btn-sm text-error w-full">Spalte löschen</button>
+                                    </form>
+                                    <p class="text-xs text-base-content/60">Löscht die Einträge dieser Spalte. Gespeicherte Wissenselemente bleiben.</p>
+                                </div>
+                            </details>
+                        </th:block>
+                    </div>
+                </th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="r : ${matrix.rows}">
+                <th class="align-top font-normal bg-base-100">
+                    <a class="link link-hover" th:href="@{/projects/{p}/references/{r}(p=${project.id},r=${r.reference.id})}" th:text="${r.label}">Müller 2020: Titel</a>
+                </th>
+                <td th:each="c : ${matrix.criteria}" class="align-top">
+                    <th:block th:with="cell=${r.cell(c.id)},referenceId=${r.reference.id},criterionId=${c.id}">
+                        <div th:replace="~{matrix/cell :: cellView}"></div>
+                    </th:block>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+</main>
+</body>
+</html>
