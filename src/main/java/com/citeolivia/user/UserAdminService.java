@@ -39,6 +39,18 @@ public class UserAdminService {
         return tokens.create(userId, ResetTokens.Purpose.ADMIN, ADMIN_RESET_VALIDITY);
     }
 
+    /** Free access without trial end (P9), e.g. for pilot participants or partners. */
+    @PreAuthorize("hasAuthority('users:manage')")
+    @Transactional
+    public void setBillingExempt(Long userId, boolean exempt) {
+        requireUser(userId);
+        jdbc.sql("UPDATE app_user SET billing_exempt = :e WHERE id = :id")
+                .param("e", exempt)
+                .param("id", userId)
+                .update();
+        log.info("Admin {} set free access of user {} to {}", ProjectAccess.currentUserId(), userId, exempt);
+    }
+
     /** Locks or unlocks a user. Locking ends all sessions and invalidates reset links. */
     @PreAuthorize("hasAuthority('users:manage')")
     @Transactional

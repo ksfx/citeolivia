@@ -3,6 +3,7 @@ package com.citeolivia.web;
 import com.citeolivia.library.AccountExportService;
 import com.citeolivia.user.AccountException;
 import com.citeolivia.user.AccountService;
+import com.citeolivia.user.BillingService;
 import com.citeolivia.user.WithdrawalService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -20,6 +21,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 /** Account page (P1): name, password, e-mail, export, deletion. */
 @Controller
@@ -29,8 +31,17 @@ class AccountController {
     private final AccountService accounts;
     private final AccountExportService exports;
     private final WithdrawalService withdrawals;
+    private final BillingService billing;
+    private final LegalInfo legal;
 
-    AccountController(AccountService accounts, AccountExportService exports, WithdrawalService withdrawals) {
+    AccountController(
+            AccountService accounts,
+            AccountExportService exports,
+            WithdrawalService withdrawals,
+            BillingService billing,
+            LegalInfo legal) {
+        this.billing = billing;
+        this.legal = legal;
         this.accounts = accounts;
         this.exports = exports;
         this.withdrawals = withdrawals;
@@ -106,6 +117,25 @@ class AccountController {
         }
         logout(request);
         return "redirect:/login?withdrawn";
+    }
+
+    /** "zahlungspflichtig bestellen": hands over to the payment provider (P9). */
+    @PostMapping("/order")
+    String order(HttpServletRequest request, RedirectAttributes redirect) {
+        if (!legal.isLive()) {
+            return fail(redirect, "plan", "Die Bestellung ist gerade nicht möglich.");
+        }
+        try {
+            java.net.URI returnUrl = ServletUriComponentsBuilder.fromContextPath(request)
+                    .path("/account")
+                    .query("ordered")
+                    .fragment("plan")
+                    .build()
+                    .toUri();
+            return "redirect:" + billing.startCheckout(returnUrl);
+        } catch (AccountException e) {
+            return fail(redirect, "plan", e.getMessage());
+        }
     }
 
     @GetMapping("/export.zip")

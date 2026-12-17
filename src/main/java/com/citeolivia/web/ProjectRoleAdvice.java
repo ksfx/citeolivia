@@ -48,7 +48,7 @@ class ProjectRoleAdvice {
         }
         ProjectRole role = access.role(projectId).map(ProjectRole::valueOf).orElse(null);
         model.addAttribute("role", role);
-        model.addAttribute("canEdit", role != null && role.canEdit());
+        model.addAttribute("canEdit", role != null && role.canEdit() && access.canWrite());
         model.addAttribute("canManage", role == ProjectRole.OWNER);
     }
 }

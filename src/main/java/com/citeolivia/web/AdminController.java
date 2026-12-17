@@ -2,6 +2,7 @@ package com.citeolivia.web;
 
 import com.citeolivia.library.AccountExportService;
 import com.citeolivia.user.AccountException;
+import com.citeolivia.user.BillingService;
 import com.citeolivia.user.PilotMetricsService;
 import com.citeolivia.user.UsageEvents;
 import com.citeolivia.user.UserAdminService;
@@ -32,6 +33,7 @@ class AdminController {
     private final PilotMetricsService pilot;
 
     private final AccountExportService exports;
+    private final BillingService billing;
     private final int deletionDays;
 
     AdminController(
@@ -39,8 +41,10 @@ class AdminController {
             UserAdminService admin,
             PilotMetricsService pilot,
             AccountExportService exports,
+            BillingService billing,
             @Value("${citeolivia.withdrawal.deletion-days:30}") int deletionDays) {
         this.exports = exports;
+        this.billing = billing;
         this.deletionDays = deletionDays;
         this.userService = userService;
         this.admin = admin;
@@ -70,6 +74,7 @@ class AdminController {
     String users(Model model) {
         model.addAttribute("users", userService.listUsers());
         model.addAttribute("deletionDays", deletionDays);
+        model.addAttribute("billingEnabled", billing.isEnabled());
         return "admin/users";
     }
 
@@ -85,6 +90,18 @@ class AdminController {
                             .buildAndExpand(token)
                             .toUriString());
             redirect.addFlashAttribute("resetUserId", userId);
+        } catch (AccountException e) {
+            redirect.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/admin/users";
+    }
+
+    @PostMapping("/admin/users/{userId}/billing-exempt")
+    String billingExempt(@PathVariable Long userId, @RequestParam boolean exempt, RedirectAttributes redirect) {
+        try {
+            admin.setBillingExempt(userId, exempt);
+            redirect.addFlashAttribute(
+                    "message", exempt ? "Kostenloser Zugang gesetzt." : "Kostenloser Zugang entfernt.");
         } catch (AccountException e) {
             redirect.addFlashAttribute("error", e.getMessage());
         }

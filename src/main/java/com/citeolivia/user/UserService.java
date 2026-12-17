@@ -22,12 +22,16 @@ public class UserService {
     private final org.springframework.jdbc.core.simple.JdbcClient jdbc;
     private final UsageEvents events;
 
+    private final BillingService billing;
+
     UserService(
             UserRepository users,
             RoleRepository roles,
             PasswordHasher passwordHasher,
             org.springframework.jdbc.core.simple.JdbcClient jdbc,
-            UsageEvents events) {
+            UsageEvents events,
+            BillingService billing) {
+        this.billing = billing;
         this.users = users;
         this.roles = roles;
         this.passwordHasher = passwordHasher;
@@ -77,6 +81,7 @@ public class UserService {
                         .update();
             }
             events.record(id, UsageEvents.Type.REGISTERED);
+            billing.startTrials(); // only while billing is switched on
             return Optional.of(id);
         } catch (DuplicateKeyException e) {
             // registered concurrently – same silent outcome

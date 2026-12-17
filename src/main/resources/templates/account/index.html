@@ -70,6 +70,29 @@
         </form>
     </section>
 
+    <section th:if="${billingStatus != null}" id="plan" class="card bg-base-100 border border-base-300 scroll-mt-8">
+        <div class="card-body">
+            <h2 class="card-title">Tarif</h2>
+            <th:block th:replace="~{fragments/feedback :: feedback('plan')}"></th:block>
+            <div th:if="${param.ordered}" role="status" class="alert alert-info">Danke! Sobald die Zahlung bestätigt ist, wird dein Tarif hier angezeigt und du bekommst eine Vertragsbestätigung per E-Mail.</div>
+            <p th:switch="${billingStatus.state().name()}">
+                <span th:case="'FREE'">Du nutzt CiteOlivia kostenlos.</span>
+                <span th:case="'PAID'">Dein Tarif ist aktiv bis zum <strong th:text="${billingStatus.paidUntilLabel()}"></strong>. Er verlängert sich nicht automatisch.</span>
+                <span th:case="'TRIAL'" th:if="${billingStatus.trialEndsAt() != null}">Deine kostenlose Testphase läuft bis zum <strong th:text="${billingStatus.trialEndsAtLabel()}"></strong>.</span>
+                <span th:case="'TRIAL'" th:unless="${billingStatus.trialEndsAt() != null}">Deine kostenlose Testphase läuft.</span>
+                <span th:case="'TRIAL_OVER'">Deine Testphase ist abgelaufen. Du kannst CiteOlivia vorerst weiter uneingeschränkt nutzen.</span>
+                <span th:case="'READ_ONLY'">Deine Testphase ist am <strong th:text="${billingStatus.trialEndsAtLabel()}"></strong> abgelaufen. Du kannst alle Projekte lesen und exportieren; es wird nichts gelöscht.</span>
+            </p>
+            <form th:if="${billingStatus.canOrder() and legalLive and billingStatus.state().name() != 'FREE'}" th:action="@{/account/order}" method="post" class="flex flex-col gap-2">
+                <p>Tarif: <strong th:text="${billingStatus.planLabel()}">Tarif</strong> – ohne automatische Verlängerung.</p>
+                <p class="text-sm text-base-content/70">Es gelten die <a class="link" th:href="@{/agb}" target="_blank">AGB</a>.
+                    Du hast ein 14-tägiges <a class="link" th:href="@{/widerruf}" target="_blank">Widerrufsrecht</a>.
+                    Die Zahlung läuft über unseren Zahlungsdienstleister.</p>
+                <div><button class="btn btn-primary">zahlungspflichtig bestellen</button></div>
+            </form>
+        </div>
+    </section>
+
     <section id="export" class="card bg-base-100 border border-base-300">
         <div class="card-body">
             <h2 class="card-title">Alle Daten exportieren</h2>

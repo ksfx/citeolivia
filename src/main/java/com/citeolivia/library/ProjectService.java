@@ -63,7 +63,7 @@ public class ProjectService {
                 .toList();
     }
 
-    @PreAuthorize(ProjectAccess.CURRENT_USER)
+    @PreAuthorize(ProjectAccess.CURRENT_USER_WRITE)
     @Transactional
     public long create(Long userId, String name, String description, boolean thesisOutline) {
         Project project = projects.save(Project.create(userId, name.strip(), blankToNull(description)));

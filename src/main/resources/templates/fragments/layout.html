@@ -42,6 +42,17 @@
     </nav>
   </div>
 </header>
+<div th:if="${billingStatus != null and billingStatus.showBanner()}" class="w-full max-w-6xl mx-auto px-4 lg:px-8 pt-4">
+    <div role="status" class="alert" th:classappend="${billingStatus.readOnly()} ? 'alert-warning' : 'alert-info'">
+        <span th:if="${billingStatus.readOnly()}">Deine Testphase ist am <strong th:text="${billingStatus.trialEndsAtLabel()}"></strong> abgelaufen.
+            Du kannst alle Projekte weiter lesen und exportieren, es wird nichts gelöscht. Neue Inhalte sind mit dem Tarif möglich.</span>
+        <span th:if="${billingStatus.state().name() == 'TRIAL_OVER'}">Deine Testphase ist am <strong th:text="${billingStatus.trialEndsAtLabel()}"></strong> abgelaufen.
+            Du kannst CiteOlivia vorerst weiter uneingeschränkt nutzen.</span>
+        <span th:if="${billingStatus.state().name() == 'TRIAL'}">Deine Testphase endet am <strong th:text="${billingStatus.trialEndsAtLabel()}"></strong>.
+            Danach kannst du weiter lesen und exportieren; neue Inhalte sind mit dem Tarif möglich.</span>
+        <a th:if="${billingStatus.canOrder()}" class="btn btn-sm" th:href="@{/account#plan}">Tarif ansehen</a>
+    </div>
+</div>
 <main class="flex-1 w-full max-w-6xl mx-auto px-4 lg:px-8 py-8" th:replace="${content}"></main>
 <footer class="border-t border-base-300 bg-base-100">
     <div class="max-w-6xl mx-auto px-4 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-sm text-base-content/70">

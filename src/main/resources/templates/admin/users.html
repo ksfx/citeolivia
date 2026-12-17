@@ -16,7 +16,7 @@
     </div>
     <div class="overflow-x-auto bg-base-100 rounded-box border border-base-300">
         <table class="table">
-            <thead><tr><th>E-Mail</th><th>Name</th><th>Rollen</th><th>Status</th><th>Registriert</th>
+            <thead><tr><th>E-Mail</th><th>Name</th><th>Rollen</th><th>Status</th><th>Registriert</th><th th:if="${billingEnabled}">Tarif</th>
                 <th sec:authorize="hasAuthority('users:manage')">Aktionen</th></tr></thead>
             <tbody>
             <tr th:each="u : ${users}">
@@ -33,9 +33,15 @@
                        class="link text-xs block mt-1" th:href="@{/admin/users/{id}/export.zip(id=${u.id()})}"
                        title="Kopie der Daten für die Person, die widerrufen hat">Datenkopie (ZIP)</a></td>
                 <td th:text="${u.createdAtFormatted()}"></td>
+                <td th:if="${billingEnabled}" class="text-sm whitespace-nowrap" th:text="${u.billingLabel()}"></td>
                 <td sec:authorize="hasAuthority('users:manage')" class="whitespace-nowrap">
                     <form class="inline" th:action="@{/admin/users/{id}/reset-link(id=${u.id()})}" method="post">
                         <button class="btn btn-ghost btn-xs" th:disabled="${!u.enabled()}">Reset-Link</button>
+                    </form>
+                    <form th:if="${billingEnabled}" class="inline" th:action="@{/admin/users/{id}/billing-exempt(id=${u.id()})}" method="post">
+                        <input type="hidden" name="exempt" th:value="${!u.billingExempt()}">
+                        <button class="btn btn-ghost btn-xs" th:text="${u.billingExempt()} ? 'Kostenlos aufheben' : 'Kostenlos'"
+                                title="Zugang ohne Testende, z. B. für Pilot-Teilnehmende">Kostenlos</button>
                     </form>
                     <form class="inline" th:action="@{/admin/users/{id}/enabled(id=${u.id()})}" method="post">
                         <input type="hidden" name="enabled" th:value="${!u.enabled()}">
