@@ -10,7 +10,8 @@
             <h1 class="text-lg mt-3">CiteOlivia für Word</h1>
             <p class="text-base-content/70">Melde dich an, um Zitate aus deinen Projekten einzufügen.</p>
         </div>
-        <div th:if="${param.error}" role="alert" class="alert alert-error">E-Mail oder Passwort falsch.</div>
+        <div th:if="${param.blocked}" role="alert" class="alert alert-error">Zu viele fehlgeschlagene Anmeldeversuche. Bitte warte ein paar Minuten und versuche es dann erneut.</div>
+        <div th:if="${param.error != null and param.blocked == null}" role="alert" class="alert alert-error">E-Mail oder Passwort falsch.</div>
         <div th:if="${param.logout}" role="alert" class="alert alert-info">Du wurdest abgemeldet.</div>
         <label class="floating-label">
             <span>E-Mail</span>

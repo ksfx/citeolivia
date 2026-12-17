@@ -152,6 +152,17 @@ class WordAddinTests {
     }
 
     @Test
+    void wordLoginShowsBlockedMessageInsteadOfWrongPassword() throws Exception {
+        mvc.perform(get("/word/login").param("error", "").param("blocked", ""))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Zu viele fehlgeschlagene Anmeldeversuche")))
+                .andExpect(content().string(not(containsString("E-Mail oder Passwort falsch"))));
+        mvc.perform(get("/word/login").param("error", ""))
+                .andExpect(content().string(containsString("E-Mail oder Passwort falsch")))
+                .andExpect(content().string(not(containsString("Zu viele fehlgeschlagene"))));
+    }
+
+    @Test
     void taskpaneRequiresLogin() throws Exception {
         mvc.perform(get("/word/taskpane"))
                 .andExpect(status().is3xxRedirection())
