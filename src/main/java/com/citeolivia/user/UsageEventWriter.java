@@ -19,7 +19,8 @@ class UsageEventWriter {
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void write(long userId, UsageEvents.Type type) {
         jdbc.sql("""
-                        INSERT INTO usage_event (user_id, type, day) VALUES (:u, :t, :d)
+                        INSERT INTO usage_event (user_id, type, day)
+                        SELECT id, :t, :d FROM app_user WHERE id = :u AND NOT metrics_opt_out
                         ON CONFLICT (user_id, type, day) DO NOTHING
                         """)
                 .param("u", userId)

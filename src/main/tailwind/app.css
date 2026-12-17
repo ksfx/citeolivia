@@ -171,3 +171,14 @@ video::cue {
 @media (prefers-reduced-motion: reduce) {
   .co-play-ring { animation: none; opacity: 0; }
 }
+
+/* Legal pages (Impressum, Datenschutz, AGB): readable long text in the CI */
+.prose-legal { line-height: 1.7; }
+.prose-legal h1 { font-size: 2rem; margin-bottom: 1rem; }
+.prose-legal h2 { font-size: 1.25rem; margin-top: 2rem; margin-bottom: 0.5rem; }
+.prose-legal p { margin-bottom: 0.9rem; }
+.prose-legal .lead { color: color-mix(in oklab, var(--color-base-content) 70%, transparent); }
+.prose-legal a { color: var(--color-primary); text-decoration: underline; }
+.prose-legal table { width: 100%; font-size: 0.9rem; margin-bottom: 1rem; border-collapse: collapse; }
+.prose-legal th, .prose-legal td { text-align: left; padding: 0.4rem 0.5rem; border-bottom: 1px solid var(--color-base-300); vertical-align: top; }
+.prose-legal code { font-size: 0.85em; }

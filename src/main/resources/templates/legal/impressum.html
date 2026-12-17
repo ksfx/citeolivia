@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('Impressum', ~{::main})}">
+<body>
+<main class="flex-1 w-full max-w-3xl mx-auto px-4 lg:px-8 py-10">
+    <article class="prose-legal">
+        <h1>Impressum</h1>
+        <h2>Angaben gemäß § 5 DDG</h2>
+        <p>
+            <span th:text="${legal.get('operator.name')}">Name</span><br>
+            <th:block th:each="line, s : ${legal.lines('operator.address')}"><span th:text="${line}">Straße</span><br th:unless="${s.last}"></th:block>
+        </p>
+        <p th:if="${legal.get('operator.representative')}">Vertreten durch: <span th:text="${legal.get('operator.representative')}"></span></p>
+        <h2>Kontakt</h2>
+        <p>E-Mail: <a th:href="|mailto:${legal.get('operator.email')}|" th:text="${legal.get('operator.email')}">mail</a>
+            <th:block th:if="${legal.get('operator.phone')}"><br>Telefon: <span th:text="${legal.get('operator.phone')}"></span></th:block></p>
+        <th:block th:if="${legal.get('operator.register')}">
+            <h2>Registereintrag</h2>
+            <p th:text="${legal.get('operator.register')}">Amtsgericht …</p>
+        </th:block>
+        <th:block th:if="${legal.get('operator.vat-id')}">
+            <h2>Umsatzsteuer-Identifikationsnummer</h2>
+            <p>gemäß § 27a Umsatzsteuergesetz: <span th:text="${legal.get('operator.vat-id')}"></span></p>
+        </th:block>
+        <th:block th:if="${legal.get('operator.content-responsible')}">
+            <h2>Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV</h2>
+            <p th:text="${legal.get('operator.content-responsible')}"></p>
+        </th:block>
+        <h2>Verbraucherstreitbeilegung</h2>
+        <p th:text="${legal.get('terms.consumer-dispute')}">Erklärung</p>
+        <p>Siehe auch: <a th:href="@{/datenschutz}">Datenschutzerklärung</a> · <a th:href="@{/agb}">AGB</a></p>
+    </article>
+</main>
+</body>
+</html>

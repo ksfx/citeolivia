@@ -22,9 +22,10 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
 /** P7: course code at registration, server-side events, pilot figures for admins. */
-@SpringBootTest
+@SpringBootTest(properties = "citeolivia.metrics.min-course-size=3")
 @ActiveProfiles("test")
 @AutoConfigureMockMvc
+@org.springframework.context.annotation.Import(com.citeolivia.user.MetricsRetentionAccess.class)
 class PilotMetricsTests {
 
     private static final String PASSWORD = "correct-horse-battery";
@@ -178,5 +179,38 @@ class PilotMetricsTests {
                 .param("t", type)
                 .param("d", daysAgo)
                 .update();
+    }
+
+    @Test
+    void smallCoursesAreHiddenAndUsersCanObject() throws Exception {
+        register("a@example.com", "KLEIN");
+        register("b@example.com", "KLEIN");
+        mvc.perform(get("/admin/pilot").cookie(admin))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("KLEIN"))))
+                .andExpect(content().string(containsString("weniger als 3 Personen ausgeblendet")));
+
+        Cookie a = login("/login", "a@example.com", "SESSION");
+        mvc.perform(get("/account").cookie(a));
+        assertThat(events("a@example.com")).isNotEmpty();
+        mvc.perform(post("/account/statistics").cookie(a).with(csrf()).param("optOut", "true"));
+        assertThat(events("a@example.com")).isEmpty();
+        mvc.perform(get("/dashboard").cookie(login("/login", "a@example.com", "SESSION")));
+        assertThat(events("a@example.com")).as("no new events after objection").isEmpty();
+    }
+
+    @Autowired
+    com.citeolivia.user.MetricsRetentionAccess retention;
+
+    @Test
+    void eventsOlderThanTheRetentionPeriodAreDeleted() throws Exception {
+        register("a@example.com", null);
+        event("a@example.com", "ACTIVE", 500);
+        event("a@example.com", "ACTIVE", 10);
+        retention.purgeNow();
+        assertThat(jdbc.sql("SELECT count(*) FROM usage_event WHERE day < current_date - 400")
+                        .query(Long.class)
+                        .single())
+                .isZero();
+        assertThat(events("a@example.com")).contains("ACTIVE", "REGISTERED");
     }
 }

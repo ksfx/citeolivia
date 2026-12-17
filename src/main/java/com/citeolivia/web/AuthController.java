@@ -17,9 +17,11 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 class AuthController {
 
     private final UserService userService;
+    private final LegalInfo legal;
 
-    AuthController(UserService userService) {
+    AuthController(UserService userService, LegalInfo legal) {
         this.userService = userService;
+        this.legal = legal;
     }
 
     @GetMapping("/login")
@@ -49,7 +51,12 @@ class AuthController {
             return "auth/register";
         }
         if (userService
-                .register(new RegistrationCommand(form.email(), form.displayName(), form.password(), form.kurs()))
+                .register(new RegistrationCommand(
+                        form.email(),
+                        form.displayName(),
+                        form.password(),
+                        form.kurs(),
+                        legal.isLive() ? legal.termsVersion() : null))
                 .isEmpty()) {
             binding.rejectValue("email", "duplicate", "Diese E-Mail-Adresse ist bereits registriert.");
             model.addAttribute("emailTaken", true);

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('AGB', ~{::main})}">
+<body>
+<main class="flex-1 w-full max-w-3xl mx-auto px-4 lg:px-8 py-10">
+    <!-- Text: Wiki legal/AGB, section 6 (without the cancellation annex). Placeholders from LegalInfo. -->
+    <article class="prose-legal">
+        <h1>Allgemeine Geschäftsbedingungen für CiteOlivia</h1>
+        <p class="lead">Stand: <span th:text="${legal.get('terms.effective-date')}">Datum</span> · Version <span th:text="${legal.termsVersion()}">1</span> · Kostenloses persönliches Konto</p>
+
+        <h2>1 Anbieter und Geltungsbereich</h2>
+        <p>Diese Bedingungen gelten für dein persönliches CiteOlivia-Konto, die Literaturverwaltung im Browser und das zugehörige Word-Add-in. Dein Vertragspartner ist <span th:text="${legal.get('operator.name')}">Name</span>, <span th:text="${#strings.listJoin(legal.lines('operator.address'), ', ')}">Anschrift</span>, erreichbar unter <a th:href="|mailto:${legal.get('operator.email')}|" th:text="${legal.get('operator.email')}">mail</a>. Mit „wir“ ist dieser Anbieter gemeint. Du kannst CiteOlivia für eigene Projekte in Studium, Forschung und Beruf nutzen. Individuelle Vereinbarungen mit uns haben Vorrang.</p>
+
+        <h2>2 Registrierung und Kosten</h2>
+        <p>Für dein Konto gibst du deinen Namen und deine E-Mail-Adresse an und legst ein Passwort fest. Du kannst deine Angaben vor dem Absenden im Formular korrigieren. Mit „Registrieren“ bietest du uns den Abschluss des Nutzungsvertrags an. Wir nehmen dein Angebot mit der Freischaltung deines Kontos an. Die Vertragssprache ist Deutsch. Für das hier beschriebene Konto und das Word-Add-in berechnen wir kein Entgelt. Wenn wir künftig kostenpflichtige Leistungen anbieten, entsteht eine Zahlungspflicht erst, wenn du diese gesondert bestellst.</p>
+
+        <h2>3 Literaturverwaltung und Word-Add-in</h2>
+        <p>Du kannst Bücher, Artikel und Webseiten als Quellen in Projekten erfassen, Zitate, Notizen und eigene Gedanken einer Quelle zuordnen und aus deinen Angaben Literaturverzeichnisse erstellen. Mit dem Word-Add-in kannst du einen Titel aus einem CiteOlivia-Projekt auswählen, einen Nachweis mit Seitenangabe in Word einfügen und ein Verzeichnis der im Dokument zitierten Titel erstellen. Du kannst zwischen APA 7 und DIN ISO 690 wechseln. Änderungen an einem Titel kannst du über die Aktualisierungsfunktion in das Word-Dokument übernehmen. Für das Add-in brauchst du ein CiteOlivia-Konto mit mindestens einem Projekt und eine kompatible Word-Version. Unterstützt werden Word für Microsoft 365, Word 2019, 2021 und 2024 für Windows oder Mac sowie Word im Browser. Eine erforderliche Microsoft-Lizenz beschaffst du selbst. Auf verwalteten Geräten kann die Freigabe durch die IT erforderlich sein. Das Add-in liest seine eigenen Zitatfelder und übermittelt CiteOlivia, welche Titel und Seitenzahlen du als Fundstellen angibst. CiteOlivia sendet den formatierten Nachweis zurück. Der übrige Text deines Manuskripts bleibt in Word.</p>
+
+        <h2>4 Zitieren und wissenschaftliche Verantwortung</h2>
+        <p>Ein Nachweis übernimmt die Angaben, die du für den Titel und die Fundstelle hinterlegt hast. Prüfe vor der Abgabe oder Veröffentlichung insbesondere Autorenschaft, Ausgabe, Seitenzahl und die Vorgaben deiner Hochschule oder deines Verlags. Ob eine Quelle deine konkrete Aussage trägt, beurteilst du anhand des Originals. Deine gesetzlichen Rechte bei Fehlern der Software bleiben bestehen.</p>
+
+        <h2>5 Nutzungsrechte und eigene Inhalte</h2>
+        <p>Für die Vertragsdauer erhältst du das einfache Recht, CiteOlivia wie hier beschrieben zu nutzen und das Word-Add-in auf deinen Geräten einzurichten. Du kannst die mit CiteOlivia erstellten Nachweise und Verzeichnisse auch nach Vertragsende in deinen Arbeiten verwenden. Rechte Dritter an den zugrunde liegenden Inhalten sind zu beachten. Die Rechte an deinen eigenen Notizen, Texten und Zusammenstellungen verbleiben bei dir. Soweit dafür Nutzungsrechte erforderlich sind, gestattest du uns, deine Inhalte für den Betrieb deines Kontos zu speichern, zu sichern, zu formatieren und dir in CiteOlivia oder Word anzuzeigen. Technische Dienstleister dürfen sie in unserem Auftrag nur insoweit verarbeiten, wie dies für diese Leistungen erforderlich ist. Diese Erlaubnis umfasst weder eine Veröffentlichung deiner Projekte durch uns noch die Nutzung deiner Inhalte zum Training von KI-Modellen.</p>
+
+        <h2>6 Kontoschutz und zulässige Nutzung</h2>
+        <p>Halte deine Zugangsdaten vertraulich. Wenn du Anzeichen für einen fremden Zugriff bemerkst, informiere uns über die Kontaktadresse in Ziffer 1. Erfasse fremde Texte und Auszüge nur, soweit dir eine Lizenz, eine gesetzliche Erlaubnis oder die Zustimmung der Berechtigten die konkrete Nutzung erlaubt. Bei konkreten Anhaltspunkten für einen unbefugten Zugriff oder eine erhebliche rechtswidrige Nutzung dürfen wir den betroffenen Zugang im erforderlichen Umfang vorübergehend sperren. Wir informieren dich über Grund und Umfang, soweit dies rechtlich zulässig ist und den Schutz des Kontos nicht gefährdet. Du kannst dazu Stellung nehmen. Sobald der Grund entfällt, heben wir die Sperre auf.</p>
+
+        <h2>7 Betrieb, Mängel und Haftung</h2>
+        <p>Wir stellen die für die vertragsgemäße Nutzung erforderlichen Aktualisierungen einschließlich Sicherheitsupdates bereit und informieren dich darüber. Für Wartungsarbeiten können kurze Unterbrechungen erforderlich sein. Über planbare Arbeiten mit wesentlichen Auswirkungen informieren wir dich vorab. Störungen kannst du über die Kontaktadresse in Ziffer 1 melden. Für Mängel und für unsere Haftung gelten die gesetzlichen Vorschriften.</p>
+
+        <h2>8 Kündigung und Zugriff auf Projektdaten</h2>
+        <p>Der Vertrag läuft auf unbestimmte Zeit. Du kannst ihn jederzeit mit sofortiger Wirkung kündigen, etwa per E-Mail an die Adresse in Ziffer 1. Wir können den kostenlosen Vertrag mit einer Frist von sechs Wochen per E-Mail kündigen. Beide Seiten können den Vertrag aus wichtigem Grund nach den gesetzlichen Vorschriften außerordentlich kündigen. Du kannst bei uns eine Kopie deiner bibliografischen Angaben, Zitate und Notizen anfordern, auch wenn du bereits gekündigt hast. Wir stellen sie dir kostenlos innerhalb angemessener Frist in einem gängigen, maschinenlesbaren Format bereit. Nach Vertragsende halten wir deine Projektdaten hierfür mindestens 30 Tage zum Abruf auf Anfrage vor. Anschließend löschen wir sie, sobald keine gesetzlichen Aufbewahrungspflichten oder weitergehenden Herausgabeansprüche entgegenstehen. Gesetzliche Datenschutz- und Wechselrechte bleiben gewahrt.</p>
+
+        <h2>9 Datenschutz, Widerruf und anwendbares Recht</h2>
+        <p>Wie wir personenbezogene Daten verarbeiten, erläutern wir unter <a th:href="@{/datenschutz}">citeolivia.com/datenschutz</a>. Steht dir ein gesetzliches Widerrufsrecht zu, erhältst du die Widerrufsbelehrung bei der Registrierung. Es gilt deutsches Recht. Für Verbraucherinnen und Verbraucher gilt daneben der zwingende Schutz des Rechts, das ohne diese Rechtswahl anwendbar wäre. Für den Gerichtsstand gelten die gesetzlichen Vorschriften. <span th:text="${legal.get('terms.consumer-dispute')}">Schlichtung</span></p>
+    </article>
+</main>
+</body>
+</html>

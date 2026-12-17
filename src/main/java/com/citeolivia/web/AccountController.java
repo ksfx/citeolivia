@@ -77,6 +77,17 @@ class AccountController {
         return "redirect:/login?emailChanged";
     }
 
+    @PostMapping("/statistics")
+    String statistics(@RequestParam(defaultValue = "false") boolean optOut, RedirectAttributes redirect) {
+        return run(
+                redirect,
+                "statistics",
+                optOut
+                        ? "Erledigt: Deine Nutzung wird nicht mehr statistisch erfasst, bisherige Einträge sind gelöscht."
+                        : "Danke! Deine Nutzung fließt wieder in die Nutzungsstatistik ein.",
+                () -> accounts.setMetricsOptOut(optOut));
+    }
+
     @GetMapping("/export.zip")
     void export(HttpServletResponse response) throws IOException {
         response.setContentType("application/zip");

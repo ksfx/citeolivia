@@ -32,7 +32,7 @@ class AdminController {
     /** Pilot goals per course code (P7); {@code ?kurs=} builds the registration link for a course. */
     @GetMapping("/admin/pilot")
     String pilot(@RequestParam(required = false) String kurs, HttpServletRequest request, Model model) {
-        model.addAttribute("figures", pilot.figures());
+        model.addAttribute("pilot", pilot.overview());
         UsageEvents.normalizeCourse(kurs).ifPresent(c -> {
             model.addAttribute("course", c);
             model.addAttribute(

@@ -70,6 +70,12 @@ public class UserService {
                             .param("c", c)
                             .param("id", id)
                             .update());
+            if (command.termsVersion() != null) {
+                jdbc.sql("UPDATE app_user SET terms_version = :v, terms_accepted_at = now() WHERE id = :id")
+                        .param("v", command.termsVersion())
+                        .param("id", id)
+                        .update();
+            }
             events.record(id, UsageEvents.Type.REGISTERED);
             return Optional.of(id);
         } catch (DuplicateKeyException e) {

@@ -16,9 +16,29 @@ import org.springframework.transaction.annotation.Transactional;
 public class PilotMetricsService {
 
     private final JdbcClient jdbc;
+    private final int minCourseSize;
 
-    PilotMetricsService(JdbcClient jdbc) {
+    PilotMetricsService(
+            JdbcClient jdbc,
+            @org.springframework.beans.factory.annotation.Value("${citeolivia.metrics.min-course-size:5}")
+                    int minCourseSize) {
         this.jdbc = jdbc;
+        this.minCourseSize = minCourseSize;
+    }
+
+    /**
+     * Shown figures and how many groups were hidden because they have fewer than {@code minCourseSize}
+     * people (privacy: no conclusions about single persons).
+     */
+    public record Overview(List<CourseFigures> courses, int hidden, int minCourseSize) {}
+
+    @PreAuthorize("hasAuthority('users:read')")
+    @Transactional(readOnly = true)
+    public Overview overview() {
+        List<CourseFigures> all = figures();
+        List<CourseFigures> shown =
+                all.stream().filter(f -> f.registered() >= minCourseSize).toList();
+        return new Overview(shown, all.size() - shown.size(), minCourseSize);
     }
 
     /**

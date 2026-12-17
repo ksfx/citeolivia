@@ -38,7 +38,7 @@
             </tr>
             </thead>
             <tbody>
-            <tr th:each="f : ${figures}">
+            <tr th:each="f : ${pilot.courses}">
                 <td class="font-mono" th:text="${f.course ?: 'ohne Kurs'}">WS26</td>
                 <td class="text-right" th:text="${f.registered}">12</td>
                 <td class="text-right"><strong th:text="${f.firstReferenceRate()}">80 %</strong>
@@ -51,10 +51,13 @@
                     <span th:if="${f.return30Running > 0}" class="block text-xs text-base-content/60" th:text="|+ ${f.return30Running} (läuft noch)|"></span></td>
                 <td class="text-right" th:text="${f.active7}">5</td>
             </tr>
-            <tr th:if="${#lists.isEmpty(figures)}"><td colspan="6" class="text-base-content/60">Noch keine Registrierungen.</td></tr>
+            <tr th:if="${#lists.isEmpty(pilot.courses)}"><td colspan="6" class="text-base-content/60">Noch keine Gruppe mit mindestens
+                <span th:text="${pilot.minCourseSize}">5</span> Personen.</td></tr>
             </tbody>
         </table>
     </div>
+    <p th:if="${pilot.hidden > 0}" class="text-sm text-base-content/60"
+       th:text="|${pilot.hidden} Kurs(e) mit weniger als ${pilot.minCourseSize} Personen ausgeblendet (Datenschutz: keine Rückschlüsse auf Einzelne).|"></p>
 </main>
 </body>
 </html>

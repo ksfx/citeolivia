@@ -22,6 +22,9 @@
                 <input class="input w-full" type="password" name="password" placeholder="Passwort" autocomplete="current-password" required>
             </label>
             <button type="submit" class="btn btn-primary mt-2">Anmelden</button>
+            <p th:if="${legalLive}" class="text-xs text-base-content/60">
+                <a class="link" th:href="@{/datenschutz}">Datenschutz</a> · <a class="link" th:href="@{/impressum}">Impressum</a>
+            </p>
             <p class="text-sm">Noch kein Konto? <a class="link link-primary" th:href="@{/register}">Registrieren</a></p>
         </form>
     </div>

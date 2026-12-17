@@ -55,6 +55,21 @@
         </form>
     </section>
 
+    <section id="statistics" class="card bg-base-100 border border-base-300 scroll-mt-8">
+        <form class="card-body" th:action="@{/account/statistics}" method="post">
+            <h2 class="card-title">Nutzungsstatistik</h2>
+            <th:block th:replace="~{fragments/feedback :: feedback('statistics')}"></th:block>
+            <p class="text-sm text-base-content/70">Wir zählen ohne Cookies einige Ereignisse (Registrierung, Titel angelegt, Zitat in Word,
+                aktive Tage), um zu sehen, ob CiteOlivia hilft. Ausgewertet wird nur in Summen je Kurs, keine Inhalte.
+                <a th:if="${legalLive}" class="link" th:href="@{/datenschutz}">Mehr dazu</a></p>
+            <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" name="optOut" value="true" class="checkbox checkbox-sm" th:checked="${profile.metricsOptOut}">
+                <span>Meine Nutzung nicht erfassen (bisherige Einträge werden gelöscht)</span>
+            </label>
+            <div><button class="btn btn-outline">Speichern</button></div>
+        </form>
+    </section>
+
     <section id="export" class="card bg-base-100 border border-base-300">
         <div class="card-body">
             <h2 class="card-title">Alle Daten exportieren</h2>

@@ -41,6 +41,8 @@ fi
 "$BASEDIR/scripts/stop.sh"
 
 cp target/cite-olivia-0.0.1-SNAPSHOT.jar "$STATE_DIR/cite-olivia.jar"
+# UTF-8 locale: Java decodes environment variables (e.g. operator address "…straße") with it
+export LANG=C.UTF-8 LC_ALL=C.UTF-8
 setsid nohup java -jar "$STATE_DIR/cite-olivia.jar" > "$STATE_DIR/app.log" 2>&1 < /dev/null 9>&- &
 echo $! > "$STATE_DIR/app.pid"
 echo "Started PID $(cat "$STATE_DIR/app.pid") on port ${SERVER_PORT:-8080} (log: $STATE_DIR/app.log)"

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('Datenschutzerklärung', ~{::main})}">
+<body>
+<main class="flex-1 w-full max-w-3xl mx-auto px-4 lg:px-8 py-10">
+    <!-- Text: Wiki legal/Datenschutzerklärung, section 3 "Fassung zur Veröffentlichung". Placeholders from LegalInfo. -->
+    <article class="prose-legal">
+        <h1>Datenschutzerklärung für CiteOlivia</h1>
+        <p>Hier erfährst du, welche personenbezogenen Daten wir verarbeiten, wenn du www.citeolivia.com besuchst, ein Konto anlegst, deine Literatur verwaltest oder CiteOlivia in Microsoft Word verwendest.</p>
+
+        <h2>Wer für deine Daten verantwortlich ist</h2>
+        <p>
+            <span th:text="${legal.get('operator.name')}">Name</span><br>
+            <th:block th:each="line, s : ${legal.lines('operator.address')}"><span th:text="${line}">Straße</span><br th:unless="${s.last}"></th:block><br>
+            Bei Datenschutzfragen erreichst du uns unter <a th:href="|mailto:${legal.privacyEmail()}|" th:text="${legal.privacyEmail()}">mail</a>.
+            <th:block th:if="${legal.get('operator.dpo')}"><br>Datenschutzbeauftragte/r: <span th:text="${legal.get('operator.dpo')}"></span></th:block>
+        </p>
+
+        <h2>Wenn du unsere Website besuchst</h2>
+        <p>Startseite, Produktvideo und die Anleitung für Word kannst du ohne Konto aufrufen. Damit die Inhalte bei dir ankommen, verarbeitet unser Webserver die IP-Adresse deines Anschlusses und die angeforderte Adresse. Produktvideo und Untertitel liefern wir selbst über citeolivia.com aus. Wir binden keine externen Schriften, Videoplattformen, Analyse- oder Werbedienste ein.</p>
+        <p>Rechtsgrundlage ist unser berechtigtes Interesse, die Website erreichbar zu halten und technische Störungen zu erkennen (Art. 6 Abs. 1 Buchst. f DSGVO). Unser Hostinganbieter <span th:text="${legal.get('hosting.provider')}">Hoster</span> speichert dazu <span th:text="${legal.get('hosting.access-log')}">Zugriffsdaten</span> und löscht sie nach <span th:text="${legal.get('hosting.log-retention')}">Frist</span>.</p>
+
+        <h2>Wenn du ein Konto anlegst</h2>
+        <p>Das Registrierungsformular fragt nach deiner E-Mail-Adresse, einem Namen und einem Passwort, das du zur Kontrolle zweimal eingibst. Ohne diese Angaben kannst du kein Konto erstellen. Als Namen kannst du auch ein Pseudonym verwenden. Er wird nur in CiteOlivia angezeigt. Dein Passwort speichern wir nicht im Klartext, sondern nur als kryptografischen Hashwert (BCrypt).</p>
+        <p>Wir verwenden diese Angaben, um dein Konto einzurichten, dich bei der Anmeldung zu erkennen und dir deine Projekte zuzuordnen (Art. 6 Abs. 1 Buchst. b DSGVO). Name, E-Mail-Adresse und Passwort kannst du jederzeit auf deiner Konto-Seite ändern. Ändert sich Passwort oder E-Mail-Adresse, beenden wir deine anderen Sitzungen, auch im Word-Add-in.</p>
+        <p>Administratoren von CiteOlivia sehen in einer Benutzerliste E-Mail-Adresse und Namen, nicht aber deine Projekte. Auf deine Bitte hin können sie dir einen einmaligen Link zum Setzen eines neuen Passworts erzeugen. Er ist 24 Stunden gültig und nur einmal nutzbar. Wir speichern ihn nur als Hashwert, zusammen mit Erstellzeit, Ablauf und Zeitpunkt der Nutzung. Bei Missbrauch oder auf deinen Wunsch können Administratoren ein Konto sperren.</p>
+
+        <h2>Schutz vor dem Ausprobieren von Passwörtern</h2>
+        <p>Schlägt eine Anmeldung fehl, zählen wir die Fehlversuche je E-Mail-Adresse und je IP-Adresse. Wir speichern dabei nicht die Adressen selbst, sondern nur einen Hashwert (SHA-256) mit Anzahl und Zeitpunkt. Nach mehreren Fehlversuchen muss man kurz warten. Die Einträge löschen wir automatisch nach einem Tag. Rechtsgrundlage ist unser berechtigtes Interesse an der Sicherheit der Konten (Art. 6 Abs. 1 Buchst. f, Art. 32 DSGVO).</p>
+
+        <h2>Welche Daten zu deinem Projekt gehören</h2>
+        <p>In einem Projekt erfasst du Titel wie Bücher, Aufsätze, Sammelwerke, Hochschulschriften, Berichte oder Internetdokumente. Zu einem Titel kannst du unter anderem Autorinnen und Autoren, bibliografische Angaben, Schlagwörter und einen Abstract festhalten. Dazu kommen Wissenselemente wie Zitate, Zusammenfassungen, Kommentare und eigene Gedanken mit Seitenzahlen, eine Gliederung und <strong>PDF-Dateien</strong>, die du zu einem Titel hochlädst. Auch Notizen und PDFs können personenbezogene Daten enthalten, etwa wenn darin eine Person genannt wird.</p>
+        <p>Wir verarbeiten diese Inhalte, damit du Titel wiederfindest, Zitate ihren Quellen zuordnest und Literaturverzeichnisse erstellen kannst (Art. 6 Abs. 1 Buchst. b DSGVO). Ein Projekt sehen nur seine Mitglieder: du und die Personen, die du über einen Einladungslink mit der Rolle Lesen oder Bearbeiten aufnimmst. Als privat markierte Notizen und PDFs sieht nur, wer sie angelegt hat. Bei gemeinsamen Inhalten speichern wir, wer sie angelegt und zuletzt geändert hat. Wir werten sie nicht aus, veröffentlichen sie nicht und nutzen sie nicht zum Training von KI-Modellen.</p>
+
+        <h2>Woher bibliografische Angaben kommen</h2>
+        <p>Angaben zu Autorinnen, Autoren und anderen Personen stammen aus den Quellen, die du in deine Projekte aufnimmst. Wenn du einen Titel per DOI oder ISBN übernimmst, fragt <strong>unser Server</strong> die passenden Angaben ab: bei einer DOI bei Crossref, bei einer ISBN nacheinander bei Open Library (Internet Archive, USA), der Deutschen Nationalbibliothek und Google Books (Google, USA). Diese Dienste erhalten <strong>nur die DOI oder ISBN</strong>, nicht deine IP-Adresse und keine Kontodaten. Die Abfrage selbst speichern wir nicht. Übernimmst du das Ergebnis, wird es als Titel in deinem Projekt gespeichert.</p>
+        <p>Für die <strong>Literaturkarte</strong> und die Literaturvorschläge eines Projekts fragt unser Server bei <strong>OpenAlex</strong> (OurResearch, USA) Zitationsangaben zu den Titeln ab. Kennt Crossref eine DOI nicht, nutzen wir OpenAlex auch beim Übernehmen eines Titels. OpenAlex erhält dabei <strong>nur DOIs bzw. OpenAlex-Kennungen</strong> der Titel, keine Namen, keine Kontodaten und nicht deine IP-Adresse. Die zurückgelieferten öffentlichen bibliografischen Angaben speichern wir bis zu 14 Tage zwischen, ohne Bezug zu dir oder deinem Projekt. Rechtsgrundlage ist Art. 6 Abs. 1 Buchst. b DSGVO.</p>
+        <p th:if="${legal.flag('privacy.author-interest-confirmed')}">Wenn du als Autorin oder Autor einer Veröffentlichung aufgeführt bist, verarbeiten wir deinen Namen, damit Nutzende das Werk richtig zuordnen und zitieren können. Rechtsgrundlage ist unser berechtigtes Interesse an verlässlichen Quellenangaben (Art. 6 Abs. 1 Buchst. f DSGVO).</p>
+
+        <h2>Wenn du mit CiteOlivia in Word zitierst</h2>
+        <p>Du meldest dich im Add-in mit deinem CiteOlivia-Konto an und wählst ein Projekt. Das Word-Dokument merkt sich diese Auswahl in seinen Dokumenteinstellungen. Um deine Belege zu formatieren, liest das Add-in nur seine eigenen Zitatfelder aus. An CiteOlivia übermittelt es, <strong>welche Titel du zitierst und welche Seiten du angegeben hast</strong>. CiteOlivia sendet den formatierten Beleg bzw. das Literaturverzeichnis zurück. <strong>Der übrige Text deines Manuskripts bleibt in Word.</strong> Formatierungsanfragen protokollieren wir nicht.</p>
+        <p>Im Dokument sind die eingefügten Belege, interne Titelverweise und die Projektauswahl gespeichert. Wenn du die Datei weitergibst, enthält sie diese Angaben weiterhin. Rechtsgrundlage ist Art. 6 Abs. 1 Buchst. b DSGVO.</p>
+        <p>Die Seitenleiste lädt die Programmbibliothek Office.js von Microsoft (appsforoffice.microsoft.com). Dabei erhält Microsoft technische Verbindungsdaten wie deine IP-Adresse. Für die Verarbeitung in Word selbst gelten die Datenschutzbestimmungen von Microsoft.</p>
+
+        <h2>Nutzungsstatistik für Kurse und Produktverbesserung</h2>
+        <p>Damit wir sehen, ob CiteOlivia beim Einstieg ins Schreiben hilft, zählen wir auf unserem Server einige wenige Nutzungsereignisse: Registrierung, Anlegen eines Titels, Einfügen eines Zitats in Word und Tage, an denen du CiteOlivia angemeldet nutzt. Je Ereignisart und Tag speichern wir höchstens einen Eintrag mit Uhrzeit und deiner Konto-Kennung. <strong>Inhalte</strong> deiner Projekte oder Dokumente erfassen wir dabei <strong>nicht</strong>, und wir verwenden dafür weder Cookies noch Analysedienste Dritter.</p>
+        <p>Hast du dich über einen Kurslink registriert, speichern wir zusätzlich den Kurs-Code (z. B. „WS26-MEDIEN“). Ausgewertet wird nur in Summen je Kurs, etwa wie viele Teilnehmende innerhalb einer Woche ein erstes Zitat in Word erstellt haben. Einzelne Personen sind in der Auswertung nicht zu sehen. Kurse mit weniger als <span th:text="${legal.get('metrics.min-course-size')}">5</span> Personen werten wir nicht aus. Lehrende erhalten keine Daten über einzelne Teilnehmende.</p>
+        <p>Rechtsgrundlage ist unser berechtigtes Interesse, CiteOlivia zu verbessern und den Nutzen in Kursen zu bewerten (Art. 6 Abs. 1 Buchst. f DSGVO). Du kannst jederzeit widersprechen, auf deiner Konto-Seite oder per Nachricht an <a th:href="|mailto:${legal.privacyEmail()}|" th:text="${legal.privacyEmail()}">mail</a>. Die Einträge löschen wir nach <span th:text="${legal.get('metrics.retention-months')}">13</span> Monaten, spätestens mit deinem Konto.</p>
+
+        <h2>Cookies und andere Speicher auf deinem Gerät</h2>
+        <p>Wir verwenden nur technisch notwendige Cookies, damit du angemeldet bleibst:</p>
+        <table>
+            <thead><tr><th>Cookie</th><th>Wann</th><th>Zweck</th><th>Dauer</th></tr></thead>
+            <tbody>
+            <tr><td><code>SESSION</code></td><td>Anmeldung auf citeolivia.com</td><td>hält dich angemeldet</td><td>bis zur Abmeldung bzw. 30 Minuten nach der letzten Aktivität</td></tr>
+            <tr><td><code>CO_WORD_SESSION</code></td><td>Anmeldung im Word-Add-in, nur für <code>/word</code></td><td>hält dich in der Seitenleiste angemeldet</td><td>bis zur Abmeldung bzw. 30 Minuten nach der letzten Aktivität</td></tr>
+            </tbody>
+        </table>
+        <p>Diese Zugriffe sind für die von dir gewünschte Funktion unbedingt erforderlich (§ 25 Abs. 2 Nr. 2 TDDDG). Die damit verbundene Verarbeitung beruht auf Art. 6 Abs. 1 Buchst. b DSGVO. Analyse-, Tracking- oder Werbe-Cookies setzen wir nicht ein.</p>
+
+        <h2>Wer Daten erhält und wann wir sie löschen</h2>
+        <p>Für den Betrieb von CiteOlivia setzen wir <span th:text="${legal.get('hosting.provider')}">Hoster</span> als Auftragsverarbeiter ein. Deine Daten, einschließlich PDFs, liegen in unserer Datenbank bei diesem Anbieter. <span th:if="${legal.get('hosting.third-country')}" th:text="${legal.get('hosting.third-country')}"></span></p>
+        <p>Projekte, Titel, Wissenselemente und PDFs kannst du jederzeit selbst in CiteOlivia löschen. <strong>Dein Konto löschst du selbst auf deiner Konto-Seite</strong>, sofort und endgültig. Gelöscht werden dann dein Konto, deine Mitgliedschaften und Sitzungen, Projekte, in denen nur du Mitglied bist, sowie deine privaten Notizen und PDFs in gemeinsamen Projekten. Inhalte, die du in gemeinsamen Projekten mit anderen geteilt hast (Titel, nicht private Notizen, geteilte PDFs), bleiben dem Projekt erhalten. Wir entfernen dabei den Bezug zu deiner Person. Sicherungskopien werden nach spätestens 30 Tagen überschrieben, bis dahin sind die Daten dort noch enthalten.</p>
+        <p>Vor dem Löschen kannst du auf der Konto-Seite <strong>alle deine Daten als ZIP-Datei</strong> herunterladen: Kontodaten, je Projekt die Literatur als BibTeX und RIS, die Wissenselemente als Markdown und die PDFs. Belege, die du schon in eine Word-Datei eingefügt hast, bearbeitest oder entfernst du in der jeweiligen Datei.</p>
+
+        <h2>So erreichst du uns und die Datenschutzaufsicht</h2>
+        <p>Schreib uns an <a th:href="|mailto:${legal.privacyEmail()}|" th:text="${legal.privacyEmail()}">mail</a>. Wir verwenden deine Kontaktdaten und deine Nachricht, um dir im Rahmen deines Nutzungsvertrags zu helfen (Art. 6 Abs. 1 Buchst. b DSGVO). Bei allgemeinen Anfragen ist Rechtsgrundlage unser berechtigtes Interesse, dein Anliegen zu bearbeiten (Art. 6 Abs. 1 Buchst. f DSGVO). Anfragen speichern wir <span th:text="${legal.get('privacy.inquiry-retention')}">Frist</span>.</p>
+        <p>Du kannst Auskunft und eine Kopie deiner Daten, die Berichtigung falscher Angaben sowie unter den gesetzlichen Voraussetzungen Löschung, Einschränkung und Datenübertragbarkeit verlangen (Art. 15–20 DSGVO). Eine Kopie deiner Daten und die Löschung deines Kontos kannst du auch selbst auf deiner Konto-Seite auslösen.</p>
+        <p>Du kannst dich bei einer Datenschutzaufsichtsbehörde beschweren, insbesondere am Ort deines gewöhnlichen Aufenthalts, deines Arbeitsplatzes oder des vermuteten Verstoßes (Art. 77 DSGVO). Für uns zuständig ist <span th:text="${legal.get('privacy.authority')}">Behörde</span>.</p>
+
+        <h2>Dein Widerspruchsrecht</h2>
+        <p>Beruht eine Verarbeitung auf unserem berechtigten Interesse, kannst du aus Gründen deiner besonderen Situation jederzeit widersprechen (Art. 21 DSGVO). Wir beenden diese Verarbeitung, es sei denn, wir weisen zwingende Gründe nach, die deine Interessen, Rechte und Freiheiten überwiegen, oder wir benötigen die Daten für die Durchsetzung oder Verteidigung von Rechtsansprüchen.</p>
+
+        <h2>Stand</h2>
+        <p th:text="${legal.get('privacy.effective-date')}">Datum</p>
+    </article>
+</main>
+</body>
+</html>

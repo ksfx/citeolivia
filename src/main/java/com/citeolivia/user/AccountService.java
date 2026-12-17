@@ -46,7 +46,7 @@ public class AccountService {
     }
 
     /** What the account page shows. */
-    public record Profile(String email, String displayName, Instant createdAt) {}
+    public record Profile(String email, String displayName, Instant createdAt, boolean metricsOptOut) {}
 
     /** A project that prevents deleting the account: the user is its only owner and it has other members. */
     public record Blocker(Long projectId, String projectName, long otherMembers) {}
@@ -54,11 +54,30 @@ public class AccountService {
     @PreAuthorize("isAuthenticated()")
     @Transactional(readOnly = true)
     public Profile profile() {
-        return jdbc.sql("SELECT email, display_name, created_at FROM app_user WHERE id = :id")
+        return jdbc.sql("SELECT email, display_name, created_at, metrics_opt_out FROM app_user WHERE id = :id")
                 .param("id", me())
                 .query((rs, n) -> new Profile(
-                        rs.getString(1), rs.getString(2), rs.getTimestamp(3).toInstant()))
+                        rs.getString(1), rs.getString(2), rs.getTimestamp(3).toInstant(), rs.getBoolean(4)))
                 .single();
+    }
+
+    /**
+     * Objection to the usage statistics (P7, Art. 21 GDPR): no further events, existing ones of the user
+     * are deleted. Can be switched back on.
+     */
+    @PreAuthorize("isAuthenticated()")
+    @Transactional
+    public void setMetricsOptOut(boolean optOut) {
+        long id = me();
+        jdbc.sql("UPDATE app_user SET metrics_opt_out = :o WHERE id = :id")
+                .param("o", optOut)
+                .param("id", id)
+                .update();
+        if (optOut) {
+            jdbc.sql("DELETE FROM usage_event WHERE user_id = :id")
+                    .param("id", id)
+                    .update();
+        }
     }
 
     @PreAuthorize("isAuthenticated()")
