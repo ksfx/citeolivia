@@ -40,4 +40,18 @@ for db in citeolivia citeolivia_test; do
   fi
 done
 
+# Daily backup at 02:30, independent of deployments (P4). cron has no systemd unit in the
+# container, so it is (re)started here – like PostgreSQL – after every container restart.
+command -v cron >/dev/null || { sudo apt-get update -qq; sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq cron; }
+if ! pgrep -x cron >/dev/null; then
+  echo "Starting cron"
+  sudo cron
+fi
+BACKUP_LINE="30 2 * * * $(cd "$(dirname "$0")" && pwd)/backup-db.sh >> \$HOME/.local/state/cite-olivia/backup.log 2>&1"
+if ! crontab -l 2>/dev/null | grep -qF "backup-db.sh"; then
+  echo "Installing daily backup (crontab)"
+  mkdir -p "$HOME/.local/state/cite-olivia"
+  (crontab -l 2>/dev/null || true; echo "$BACKUP_LINE") | crontab -
+fi
+
 echo "Environment ready: $(java -version 2>&1 | head -1), PostgreSQL $PG_VERSION online."
