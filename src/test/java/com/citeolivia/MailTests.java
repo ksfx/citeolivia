@@ -161,6 +161,18 @@ class MailTests {
             return List.copyOf(SENT);
         }
 
+        /** Word add-in login (Winnie): link opens in the browser, the task pane stays with the add-in. */
+        @Test
+        void wordAddinLoginOffersForgotPasswordInTheBrowser() throws Exception {
+            mvc.perform(get("/word/login"))
+                    .andExpect(status().isOk())
+                    .andExpect(
+                            content()
+                                    .string(
+                                            containsString(
+                                                    "href=\"/forgot-password\" target=\"_blank\" rel=\"noopener\">Passwort vergessen?</a>")));
+        }
+
         @Test
         void forgotPasswordSendsAOneTimeLinkOnlyForExistingAccounts() throws Exception {
             mvc.perform(get("/login")).andExpect(content().string(containsString("Passwort vergessen?")));

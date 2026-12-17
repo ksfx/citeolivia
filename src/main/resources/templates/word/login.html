@@ -22,9 +22,13 @@
             <input class="input w-full" type="password" name="password" placeholder="Passwort" autocomplete="current-password" required>
         </label>
         <button type="submit" class="btn btn-primary">Anmelden</button>
+        <p th:if="${mailEnabled}" class="text-center">
+            <a class="link link-primary" th:href="@{/forgot-password}" target="_blank" rel="noopener">Passwort vergessen?</a>
+        </p>
         <p class="text-base-content/70">Noch kein Konto? Registriere dich auf
             <a class="link link-primary" th:href="@{/register}" target="_blank" rel="noopener">CiteOlivia</a>.</p>
     </form>
+    <div th:replace="~{word/legal :: legalLinks}"></div>
 </main>
 </body>
 </html>

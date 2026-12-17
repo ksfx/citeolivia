@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Legal links for the task pane: open in the browser (Word opens target=_blank externally). -->
+<nav th:fragment="legalLinks" th:if="${legalLive}" aria-label="Rechtliches"
+     class="mt-6 flex flex-wrap justify-center gap-x-3 gap-y-1 text-xs text-base-content/60">
+    <a class="link link-hover" th:href="@{/datenschutz}" target="_blank" rel="noopener">Datenschutz</a>
+    <a class="link link-hover" th:href="@{/impressum}" target="_blank" rel="noopener">Impressum</a>
+    <a class="link link-hover" th:href="@{/widerruf}" target="_blank" rel="noopener">Widerruf</a>
+</nav>
+</body>
+</html>
