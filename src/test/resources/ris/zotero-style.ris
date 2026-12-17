@@ -1,0 +1,34 @@
+TY  - JOUR
+TI  - Deep learning
+AU  - LeCun, Yann
+AU  - Bengio, Yoshua
+AU  - Hinton, Geoffrey
+T2  - Nature
+AB  - Deep learning allows computational models that are composed of multiple processing layers
+  to learn representations of data with multiple levels of abstraction.
+DA  - 2015/05//
+PY  - 2015
+DO  - 10.1038/nature14539
+VL  - 521
+IS  - 7553
+SP  - 436
+EP  - 444
+SN  - 1476-4687
+UR  - https://www.nature.com/articles/nature14539
+Y2  - 2024/05/03/09:00:00
+KW  - Computer science
+ER  - 
+
+TY  - CONF
+TI  - Deep Residual Learning for Image Recognition
+AU  - He, Kaiming
+AU  - Zhang, Xiangyu
+T2  - 2016 IEEE Conference on Computer Vision and Pattern Recognition (CVPR)
+DA  - 2016///
+PY  - 2016
+DO  - 10.1109/CVPR.2016.90
+SP  - 770
+EP  - 778
+PB  - IEEE
+ER  - 
+

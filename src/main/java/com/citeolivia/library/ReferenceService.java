@@ -3,6 +3,7 @@ package com.citeolivia.library;
 import com.citeolivia.library.citation.CitationStyle;
 import com.citeolivia.library.citation.Formatted;
 import com.citeolivia.library.exchange.BibTexImporter;
+import com.citeolivia.library.exchange.RisImporter;
 import com.citeolivia.security.ProjectAccess;
 import com.citeolivia.user.UsageEvents;
 import java.text.Collator;
@@ -243,16 +244,43 @@ public class ReferenceService {
     @Transactional
     public ImportResult importBibTex(Long projectId, String bibtex) {
         BibTexImporter.Result parsed = BibTexImporter.parse(bibtex);
-        List<String> skipped = new ArrayList<>(parsed.problems());
+        return importDrafts(
+                projectId,
+                parsed.entries().stream()
+                        .map(e -> Map.entry(e.key() == null ? "" : e.key(), e.draft()))
+                        .toList(),
+                parsed.problems());
+    }
+
+    /** RIS import (Citavi, Zotero, EndNote …); entries with a DOI/ISBN already in the project are skipped. */
+    @PreAuthorize(ProjectAccess.EDIT)
+    @Transactional
+    public ImportResult importRis(Long projectId, String ris) {
+        RisImporter.Result parsed = RisImporter.parse(ris);
+        return importDrafts(
+                projectId,
+                parsed.entries().stream()
+                        .map(e -> Map.entry(e.key() == null ? "" : e.key(), e.draft()))
+                        .toList(),
+                parsed.problems());
+    }
+
+    private ImportResult importDrafts(
+            Long projectId, List<Map.Entry<String, ReferenceDraft>> entries, List<String> problems) {
+        List<String> skipped = new ArrayList<>(problems);
         int imported = 0;
-        for (BibTexImporter.Entry entry : parsed.entries()) {
-            ReferenceDraft draft = entry.draft();
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (Map.Entry<String, ReferenceDraft> entry : entries) {
+            ReferenceDraft draft = entry.getValue();
             Optional<Reference> duplicate = findDuplicate(projectId, draft, null);
-            if (duplicate.isPresent()) {
+            String id = draft.getDoi() != null
+                    ? "doi:" + draft.getDoi().toLowerCase(Locale.ROOT)
+                    : draft.getIsbn() != null ? "isbn:" + draft.getIsbn().replaceAll("[^0-9Xx]", "") : null;
+            if (duplicate.isPresent() || (id != null && !seen.add(id))) {
                 skipped.add("„" + draft.getTitle() + "“ ist schon vorhanden (gleiche DOI/ISBN).");
                 continue;
             }
-            String key = entry.key();
+            String key = entry.getKey();
             Reference r;
             if (CitationKeys.isValid(key) && !references.existsByProjectIdAndCitationKey(projectId, key)) {
                 r = Reference.create(projectId, draft, key);

@@ -7,6 +7,7 @@ import com.citeolivia.library.ReferenceSummary;
 import com.citeolivia.library.citation.CitationStyle;
 import com.citeolivia.library.exchange.BibTexExporter;
 import com.citeolivia.library.exchange.RisExporter;
+import com.citeolivia.library.exchange.RisImporter;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -90,20 +91,29 @@ class BibliographyController {
             RedirectAttributes redirect)
             throws IOException {
         String input;
+        boolean risFile = false;
         if (file != null && !file.isEmpty()) {
             if (file.getSize() > MAX_IMPORT_BYTES) {
                 redirect.addFlashAttribute("importError", "Die Datei ist zu groß (maximal 5 MB).");
                 return "redirect:/projects/" + projectId + "/bibliography#import";
             }
-            input = new String(file.getBytes(), StandardCharsets.UTF_8);
+            input = RisImporter.decode(file.getBytes());
+            String name = file.getOriginalFilename() == null
+                    ? ""
+                    : file.getOriginalFilename().toLowerCase();
+            risFile = name.endsWith(".ris");
         } else {
             input = text == null ? "" : text;
         }
         if (input.isBlank()) {
-            redirect.addFlashAttribute("importError", "Bitte eine BibTeX-Datei auswählen oder BibTeX-Text einfügen.");
+            redirect.addFlashAttribute(
+                    "importError", "Bitte eine BibTeX- oder RIS-Datei auswählen oder den Text einfügen.");
             return "redirect:/projects/" + projectId + "/bibliography#import";
         }
-        ReferenceService.ImportResult result = references.importBibTex(projectId, input);
+        // format by file name or content: RIS starts with "TY  - "
+        ReferenceService.ImportResult result = risFile || RisImporter.looksLikeRis(input)
+                ? references.importRis(projectId, input)
+                : references.importBibTex(projectId, input);
         redirect.addFlashAttribute("importResult", result);
         return "redirect:/projects/" + projectId + "/bibliography#import";
     }

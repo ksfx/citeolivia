@@ -47,8 +47,24 @@
 
             <section th:if="${canEdit}" id="import" class="card bg-base-100 border border-base-300">
                 <form class="card-body" th:action="@{/projects/{id}/import(id=${project.id})}" method="post" enctype="multipart/form-data">
-                    <h2 class="card-title">BibTeX importieren</h2>
-                    <p class="text-sm text-base-content/70">Aus Zotero, Google Scholar, Citavi, Mendeley usw. Einträge mit bereits vorhandener DOI/ISBN werden übersprungen.</p>
+                    <h2 class="card-title">Literatur importieren</h2>
+                    <p class="text-sm text-base-content/70">BibTeX oder RIS – aus Citavi, Zotero, EndNote, Mendeley, Google Scholar usw. Titel mit einer DOI/ISBN, die schon im Projekt ist, werden übersprungen.</p>
+                    <details class="collapse collapse-arrow bg-accent text-sm">
+                        <summary class="collapse-title font-semibold min-h-0 py-3">Von Citavi wechseln</summary>
+                        <div class="collapse-content flex flex-col gap-2">
+                            <ol class="list-decimal pl-5">
+                                <li>In Citavi das Projekt öffnen und alle Titel auswählen.</li>
+                                <li>Über den Export im Menü „Datei“ als Format <strong>RIS</strong> wählen und die Datei speichern
+                                    (je nach Citavi-Version heißen die Menüpunkte leicht anders).</li>
+                                <li>Hier die <code>.ris</code>-Datei auswählen und „Importieren“ klicken.</li>
+                            </ol>
+                            <p><strong>Was mitkommt:</strong> die Titel mit ihren bibliografischen Angaben (Autor:innen, Titel, Jahr, Verlag,
+                                Zeitschrift, Seiten, DOI/ISBN, Schlagwörter, Abstract, Notizfeld).</p>
+                            <p><strong>Was nicht mitkommt:</strong> Wissenselemente (Zitate, Kommentare), Kategorien und Gruppen, angehängte
+                                PDFs und Aufgaben. Zitate, die du in Word mit Citavi eingefügt hast, bleiben Citavi-Zitate – sie lassen sich
+                                nicht automatisch umwandeln. Füge sie in Word mit dem CiteOlivia-Add-in neu ein.</p>
+                        </div>
+                    </details>
                     <div th:if="${importError}" role="alert" class="alert alert-error py-2" th:text="${importError}"></div>
                     <div th:if="${importResult}" role="alert" class="alert py-2"
                          th:classappend="${importResult.imported > 0} ? 'alert-success' : 'alert-warning'">
@@ -59,8 +75,8 @@
                             </ul>
                         </div>
                     </div>
-                    <input type="file" name="file" accept=".bib,.bibtex,.txt,text/plain" class="file-input w-full" aria-label="BibTeX-Datei">
-                    <textarea name="text" class="textarea w-full font-mono text-xs" rows="4" placeholder="… oder BibTeX hier einfügen"></textarea>
+                    <input type="file" name="file" accept=".bib,.bibtex,.ris,.txt,text/plain" class="file-input w-full" aria-label="BibTeX- oder RIS-Datei">
+                    <textarea name="text" class="textarea w-full font-mono text-xs" rows="4" placeholder="… oder BibTeX/RIS hier einfügen"></textarea>
                     <button type="submit" class="btn btn-primary">Importieren</button>
                 </form>
             </section>

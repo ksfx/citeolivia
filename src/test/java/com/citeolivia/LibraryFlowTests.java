@@ -394,4 +394,35 @@ class LibraryFlowTests {
                         .single())
                 .isZero();
     }
+
+    @Test
+    void risFilesFromCitaviAndOthersAreImported() throws Exception {
+        long projectId = createProject(alice, false);
+        createReference(alice, projectId, null); // already contains DOI 10.1038/nature14539
+        byte[] zotero;
+        try (var in = getClass().getResourceAsStream("/ris/zotero-style.ris")) {
+            zotero = in.readAllBytes();
+        }
+        mvc.perform(multipart("/projects/" + projectId + "/import")
+                        .file(new MockMultipartFile(
+                                "file", "export.ris", "application/x-research-info-systems", zotero))
+                        .cookie(alice)
+                        .with(csrf()))
+                .andExpect(status().is3xxRedirection());
+        assertThat(jdbc.sql("SELECT title FROM reference_entry WHERE project_id = :p ORDER BY id")
+                        .param("p", projectId)
+                        .query(String.class)
+                        .list())
+                .containsExactly("Deep learning", "Deep Residual Learning for Image Recognition");
+        // pasted RIS text is recognised too
+        mvc.perform(post("/projects/" + projectId + "/import")
+                        .cookie(alice)
+                        .with(csrf())
+                        .param("text", "TY  - BOOK\nAU  - Kruse, Otto\nTI  - Eingefügt\nPY  - 2007\nER  - \n"))
+                .andExpect(status().is3xxRedirection());
+        assertThat(jdbc.sql("SELECT count(*) FROM reference_entry WHERE title = 'Eingefügt'")
+                        .query(Long.class)
+                        .single())
+                .isOne();
+    }
 }
