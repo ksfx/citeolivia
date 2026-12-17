@@ -11,12 +11,24 @@ final class WordManifest {
     /** Stable add-in id. Never change it, otherwise Word treats the add-in as a different one. */
     static final String ADDIN_ID = "0efb4387-8ce7-4ccb-943f-e36690f8dd07";
 
-    static final String VERSION = "1.0.0.0";
+    /** Raise with every manifest change (Partner Center rejects a changed manifest with the same version). */
+    static final String VERSION = "1.0.1.0";
+
+    static final String DEFAULT_PROVIDER = "CiteOlivia";
 
     private WordManifest() {}
 
-    static String xml(String publicUrl) {
-        String base = HtmlUtils.htmlEscape(publicUrl.replaceAll("/+$", ""));
+    /**
+     * @param publicUrl public base address, e.g. https://www.citeolivia.com
+     * @param providerName operator as registered in Partner Center; blank -> {@value #DEFAULT_PROVIDER}
+     */
+    static String xml(String publicUrl, String providerName) {
+        String base = HtmlUtils.htmlEscape(publicUrl.replaceAll("/+$", ""), "UTF-8");
+        String provider = providerName == null || providerName.isBlank() ? DEFAULT_PROVIDER : providerName.strip();
+        if (provider.length() > 250) {
+            provider = provider.substring(0, 250);
+        }
+        provider = HtmlUtils.htmlEscape(provider, "UTF-8"); // XML-safe: only & < > " '
         return """
                 <?xml version="1.0" encoding="UTF-8"?>
                 <OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1"
@@ -26,13 +38,13 @@ final class WordManifest {
                            xsi:type="TaskPaneApp">
                   <Id>%1$s</Id>
                   <Version>%2$s</Version>
-                  <ProviderName>CiteOlivia</ProviderName>
+                  <ProviderName>%4$s</ProviderName>
                   <DefaultLocale>de-DE</DefaultLocale>
                   <DisplayName DefaultValue="CiteOlivia"/>
                   <Description DefaultValue="Zitate und Literaturverzeichnis aus deinen CiteOlivia-Projekten in Word einfügen."/>
                   <IconUrl DefaultValue="%3$s/word/icon-32.png"/>
                   <HighResolutionIconUrl DefaultValue="%3$s/word/icon-64.png"/>
-                  <SupportUrl DefaultValue="%3$s/"/>
+                  <SupportUrl DefaultValue="%3$s/support"/>
                   <AppDomains>
                     <AppDomain>%3$s</AppDomain>
                   </AppDomains>
@@ -110,6 +122,6 @@ final class WordManifest {
                     </Resources>
                   </VersionOverrides>
                 </OfficeApp>
-                """.formatted(ADDIN_ID, VERSION, base);
+                """.formatted(ADDIN_ID, VERSION, base, provider);
     }
 }

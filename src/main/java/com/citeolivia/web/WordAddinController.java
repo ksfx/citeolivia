@@ -40,16 +40,19 @@ class WordAddinController {
     private final ReferenceService references;
     private final DocumentCitationService citations;
     private final String publicUrl;
+    private final LegalInfo legal;
 
     WordAddinController(
             ProjectService projects,
             ReferenceService references,
             DocumentCitationService citations,
-            @Value("${citeolivia.public-url}") String publicUrl) {
+            @Value("${citeolivia.public-url}") String publicUrl,
+            LegalInfo legal) {
         this.projects = projects;
         this.references = references;
         this.citations = citations;
         this.publicUrl = publicUrl;
+        this.legal = legal;
     }
 
     record CitationsRequest(List<DocumentCitationService.Citation> citations) {}
@@ -68,7 +71,7 @@ class WordAddinController {
                                 .build()
                                 .toString())
                 .contentType(new MediaType(MediaType.APPLICATION_XML, StandardCharsets.UTF_8))
-                .body(WordManifest.xml(publicUrl));
+                .body(WordManifest.xml(publicUrl, legal.get("operator.name")));
     }
 
     @GetMapping("/login")
