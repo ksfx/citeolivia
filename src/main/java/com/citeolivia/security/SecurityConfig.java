@@ -111,6 +111,7 @@ class SecurityConfig {
                                 "/agb",
                                 "/widerruf",
                                 "/word-add-in",
+                                "/support",
                                 "/css/**",
                                 "/js/**",
                                 "/fonts/**",

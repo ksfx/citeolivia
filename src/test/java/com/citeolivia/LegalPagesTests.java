@@ -46,6 +46,15 @@ class LegalPagesTests {
         @Autowired
         JdbcClient jdbc;
 
+        @Test
+        void supportPageIsPublicWithoutInventedContact() throws Exception {
+            mvc.perform(get("/support"))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("/word-add-in")))
+                    .andExpect(content().string(containsString("sobald CiteOlivia offiziell startet")))
+                    .andExpect(content().string(not(containsString("mailto:"))));
+        }
+
         @BeforeEach
         void clean() {
             jdbc.sql("TRUNCATE app_user, spring_session CASCADE").update();
@@ -97,6 +106,14 @@ class LegalPagesTests {
 
         @Autowired
         JdbcClient jdbc;
+
+        @Test
+        void supportPageShowsTheOperatorContact() throws Exception {
+            mvc.perform(get("/support"))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("mailto:kontakt@example.org")))
+                    .andExpect(content().string(containsString("/datenschutz")));
+        }
 
         @BeforeEach
         void clean() {

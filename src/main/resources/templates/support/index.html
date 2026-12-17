@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('Hilfe und Support', ~{::main})}">
+<body>
+<main class="flex-1 w-full max-w-3xl mx-auto px-4 lg:px-8 py-10 flex flex-col gap-6">
+    <div>
+        <h1 class="text-3xl">Hilfe und Support</h1>
+        <p class="mt-1 text-base-content/70">Antworten auf häufige Fragen zu CiteOlivia und zum Add-in für Word.</p>
+    </div>
+
+    <section id="contact" class="card bg-base-100 border border-base-300">
+        <div class="card-body">
+            <h2 class="card-title">Kontakt</h2>
+            <p th:if="${legal.get('operator.email')}">Schreib uns an
+                <a class="link link-primary font-semibold" th:href="|mailto:${legal.get('operator.email')}|" th:text="${legal.get('operator.email')}">support</a>.
+                Beschreibe kurz, was du tun wolltest, was passiert ist und welches Programm du nutzt (z. B. Word im Browser, Windows oder Mac).
+                Schick uns bitte keine Passwörter.</p>
+            <p th:unless="${legal.get('operator.email')}">Die Support-Adresse wird hier veröffentlicht, sobald CiteOlivia offiziell startet.</p>
+        </div>
+    </section>
+
+    <section id="word" class="card bg-base-100 border border-base-300">
+        <div class="card-body">
+            <h2 class="card-title">CiteOlivia für Word</h2>
+            <p>Installation, Anmeldung und Zitieren in Word erklärt die Anleitung
+                <a class="link link-primary" th:href="@{/word-add-in}">CiteOlivia für Word</a>.</p>
+            <ul class="list-disc pl-5 text-sm text-base-content/80 flex flex-col gap-1">
+                <li><strong>Die Seitenleiste bleibt leer:</strong> Prüfe deine Internetverbindung und öffne die Seitenleiste über die Schaltfläche „CiteOlivia“ auf der Registerkarte „Start“ erneut.</li>
+                <li><strong>Du wirst immer wieder abgemeldet:</strong> Die Anmeldung im Add-in gilt 8 Stunden. Danach meldest du dich in der Seitenleiste neu an.</li>
+                <li><strong>Zitate und Literaturverzeichnis:</strong> Nach neuen Zitaten klickst du in der Seitenleiste auf „Literaturverzeichnis einfügen / aktualisieren“. „Alle Zitate aktualisieren“ übernimmt geänderte Titelangaben oder einen anderen Zitierstil.</li>
+            </ul>
+        </div>
+    </section>
+
+    <section id="account" class="card bg-base-100 border border-base-300">
+        <div class="card-body">
+            <h2 class="card-title">Konto und Daten</h2>
+            <ul class="list-disc pl-5 text-sm text-base-content/80 flex flex-col gap-1">
+                <li th:if="${mailEnabled}"><strong>Passwort vergessen:</strong> Fordere auf der <a class="link" th:href="@{/forgot-password}">Anmeldeseite</a> einen Link an, er ist eine Stunde gültig.</li>
+                <li th:unless="${mailEnabled}"><strong>Passwort vergessen:</strong> Wende dich an den Support oder an die Administration deiner Gruppe. Du bekommst einen einmaligen Link zum Zurücksetzen.</li>
+                <li><strong>Name, Passwort, E-Mail-Adresse:</strong> änderst du auf deiner <a class="link" th:href="@{/account}">Konto-Seite</a>.</li>
+                <li><strong>Alle Daten herunterladen:</strong> Auf der Konto-Seite bekommst du ein ZIP mit allen Projekten (BibTeX, RIS, Wissen als Markdown, PDFs).</li>
+                <li><strong>Konto löschen:</strong> ebenfalls auf der Konto-Seite. Gemeinsame Projekte musst du vorher übergeben oder löschen.</li>
+                <li><strong>Umstieg von Citavi oder anderen Programmen:</strong> Exportiere deine Literatur dort als RIS oder BibTeX und importiere die Datei in einem CiteOlivia-Projekt unter „Literaturverzeichnis &amp; Export“.</li>
+            </ul>
+        </div>
+    </section>
+
+    <p th:if="${legalLive}" class="text-sm text-base-content/70">
+        <a class="link" th:href="@{/impressum}">Impressum</a> ·
+        <a class="link" th:href="@{/datenschutz}">Datenschutz</a> ·
+        <a class="link" th:href="@{/agb}">AGB</a> ·
+        <a class="link" th:href="@{/widerruf}">Widerrufsbelehrung</a>
+    </p>
+</main>
+</body>
+</html>
