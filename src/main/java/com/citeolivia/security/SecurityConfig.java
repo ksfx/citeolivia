@@ -105,6 +105,7 @@ class SecurityConfig {
                                 "/login",
                                 "/register",
                                 "/reset-password/*",
+                                "/forgot-password",
                                 "/impressum",
                                 "/datenschutz",
                                 "/agb",

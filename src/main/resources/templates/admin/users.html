@@ -24,7 +24,9 @@
                 <td th:text="${u.displayName()}"></td>
                 <td th:text="${u.roles()}"></td>
                 <td><span class="badge badge-sm" th:classappend="${u.enabled()} ? 'badge-ghost' : 'badge-error'"
-                          th:text="${u.enabled()} ? 'aktiv' : 'gesperrt'">aktiv</span></td>
+                          th:text="${u.enabled()} ? 'aktiv' : 'gesperrt'">aktiv</span>
+                    <span th:if="${u.withdrawnAt() != null}" class="badge badge-sm badge-warning block mt-1"
+                          th:text="|Widerruf ${u.withdrawnAtFormatted()}|">Widerruf</span></td>
                 <td th:text="${u.createdAtFormatted()}"></td>
                 <td sec:authorize="hasAuthority('users:manage')" class="whitespace-nowrap">
                     <form class="inline" th:action="@{/admin/users/{id}/reset-link(id=${u.id()})}" method="post">

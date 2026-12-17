@@ -31,18 +31,21 @@ public class AccountService {
     private final Sessions sessions;
     private final ResetTokens tokens;
     private final LoginThrottle throttle;
+    private final Mailer mailer;
 
     AccountService(
             JdbcClient jdbc,
             PasswordHasher passwordHasher,
             Sessions sessions,
             ResetTokens tokens,
-            LoginThrottle throttle) {
+            LoginThrottle throttle,
+            Mailer mailer) {
         this.jdbc = jdbc;
         this.passwordHasher = passwordHasher;
         this.sessions = sessions;
         this.tokens = tokens;
         this.throttle = throttle;
+        this.mailer = mailer;
     }
 
     /** What the account page shows. */
@@ -102,6 +105,7 @@ public class AccountService {
         validateNewPassword(newPassword);
         setPassword(a.id(), newPassword);
         sessions.endAll(a.email(), currentSessionId);
+        mailer.send(a.email(), "Dein CiteOlivia-Passwort wurde geändert", PASSWORD_CHANGED);
     }
 
     /** Changes the e-mail address (login name). All sessions end – the user logs in with the new address. */
@@ -129,6 +133,14 @@ public class AccountService {
                 .param("id", a.id())
                 .update();
         sessions.endAll(a.email(), null);
+        String notice = """
+                Hallo,
+
+                die Login-Adresse deines CiteOlivia-Kontos wurde von %s auf %s geändert.
+
+                Warst du das nicht? Antworte bitte sofort auf diese E-Mail.""".formatted(a.email(), email);
+        mailer.send(a.email(), "Deine CiteOlivia-Adresse wurde geändert", notice);
+        mailer.send(email, "Deine CiteOlivia-Adresse wurde geändert", notice);
     }
 
     /** Projects that must be handed over or deleted before the account can be deleted. */
@@ -216,7 +228,15 @@ public class AccountService {
         setPassword(a.id(), newPassword);
         sessions.endAll(a.email(), null);
         forgetLoginFailures(a.email());
+        mailer.send(a.email(), "Dein CiteOlivia-Passwort wurde geändert", PASSWORD_CHANGED);
     }
+
+    private static final String PASSWORD_CHANGED = """
+            Hallo,
+
+            das Passwort deines CiteOlivia-Kontos wurde soeben geändert. Andere Anmeldungen (auch im Word-Add-in) wurden beendet.
+
+            Warst du das nicht? Antworte bitte sofort auf diese E-Mail.""";
 
     // ---------- helpers ----------
 

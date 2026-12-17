@@ -1,5 +1,6 @@
 package com.citeolivia.web;
 
+import com.citeolivia.user.Mailer;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -40,20 +41,21 @@ public class LegalInfo {
 
     /**
      * The withdrawal notice promises an online withdrawal function on the account page with a
-     * confirmation on a durable medium (e-mail). Until that function exists (P8), the legal pages must
-     * not go live, whatever is configured.
+     * confirmation on a durable medium (e-mail). It works only with e-mail configured, so the legal
+     * pages need that too.
      */
-    static final boolean WITHDRAWAL_FUNCTION_AVAILABLE = false;
-
-    static final String WITHDRAWAL_FUNCTION = "Elektronische Widerrufsfunktion auf der Konto-Seite (P8)";
+    static final String WITHDRAWAL_FUNCTION =
+            "E-Mail-Versand für die Eingangsbestätigung des Online-Widerrufs (spring.mail.host, citeolivia.mail.from)";
 
     private static final Logger log = LoggerFactory.getLogger(LegalInfo.class);
 
     private final Environment env;
+    private final Mailer mailer;
     private final List<String> missing = new ArrayList<>();
 
-    LegalInfo(Environment env) {
+    LegalInfo(Environment env, Mailer mailer) {
         this.env = env;
+        this.mailer = mailer;
         for (String key : REQUIRED.keySet()) {
             String v = env.getProperty(key);
             if (v == null || v.isBlank() || v.contains("[")) {
@@ -74,7 +76,7 @@ public class LegalInfo {
 
     /** Overridable in tests (the pages themselves can be checked before the function exists). */
     boolean withdrawalFunctionAvailable() {
-        return WITHDRAWAL_FUNCTION_AVAILABLE
+        return mailer.isEnabled()
                 || Boolean.parseBoolean(env.getProperty("citeolivia.legal.test-ignore-withdrawal-function"));
     }
 

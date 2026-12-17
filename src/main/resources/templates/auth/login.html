@@ -25,6 +25,7 @@
             <p th:if="${legalLive}" class="text-xs text-base-content/60">
                 <a class="link" th:href="@{/datenschutz}">Datenschutz</a> · <a class="link" th:href="@{/impressum}">Impressum</a>
             </p>
+            <p th:if="${mailEnabled}" class="text-sm"><a class="link link-primary" th:href="@{/forgot-password}">Passwort vergessen?</a></p>
             <p class="text-sm">Noch kein Konto? <a class="link link-primary" th:href="@{/register}">Registrieren</a></p>
         </form>
     </div>

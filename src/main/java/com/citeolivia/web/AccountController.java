@@ -3,6 +3,7 @@ package com.citeolivia.web;
 import com.citeolivia.library.AccountExportService;
 import com.citeolivia.user.AccountException;
 import com.citeolivia.user.AccountService;
+import com.citeolivia.user.WithdrawalService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
@@ -27,16 +28,20 @@ class AccountController {
 
     private final AccountService accounts;
     private final AccountExportService exports;
+    private final WithdrawalService withdrawals;
 
-    AccountController(AccountService accounts, AccountExportService exports) {
+    AccountController(AccountService accounts, AccountExportService exports, WithdrawalService withdrawals) {
         this.accounts = accounts;
         this.exports = exports;
+        this.withdrawals = withdrawals;
     }
 
     @GetMapping
     String index(Model model) {
         model.addAttribute("profile", accounts.profile());
         model.addAttribute("blockers", accounts.deletionBlockers());
+        model.addAttribute("withdrawalAvailable", withdrawals.isAvailable());
+        model.addAttribute("withdrawal", withdrawals.current().orElse(null));
         return "account/index";
     }
 
@@ -86,6 +91,16 @@ class AccountController {
                         ? "Erledigt: Deine Nutzung wird nicht mehr statistisch erfasst, bisherige Einträge sind gelöscht."
                         : "Danke! Deine Nutzung fließt wieder in die Nutzungsstatistik ein.",
                 () -> accounts.setMetricsOptOut(optOut));
+    }
+
+    /** Electronic withdrawal: "Vertrag widerrufen" → "Widerruf bestätigen" (AGB annex). */
+    @PostMapping("/withdrawal")
+    String withdraw(RedirectAttributes redirect) {
+        return run(
+                redirect,
+                "withdrawal",
+                "Dein Widerruf ist eingegangen. Wir haben dir eine Eingangsbestätigung per E-Mail geschickt.",
+                withdrawals::declare);
     }
 
     @GetMapping("/export.zip")

@@ -79,6 +79,30 @@
         </div>
     </section>
 
+    <section th:if="${withdrawalAvailable or withdrawal != null}" id="withdrawal" class="card bg-base-100 border border-base-300 scroll-mt-8">
+        <div class="card-body">
+            <h2 class="card-title">Vertrag widerrufen</h2>
+            <th:block th:replace="~{fragments/feedback :: feedback('withdrawal')}"></th:block>
+            <th:block th:if="${withdrawal != null}">
+                <p>Dein Widerruf ist am <strong th:text="${withdrawal.receivedAtLabel()}">01.01.2027</strong> eingegangen. Die Eingangsbestätigung haben wir dir per E-Mail geschickt.</p>
+                <p class="text-sm text-base-content/70">Eine Kopie deiner Daten kannst du oben weiterhin herunterladen.</p>
+            </th:block>
+            <th:block th:if="${withdrawal == null}">
+                <p class="text-sm text-base-content/70">Du kannst den Nutzungsvertrag innerhalb von 14 Tagen nach Vertragsschluss ohne Begründung widerrufen
+                    (<a th:if="${legalLive}" class="link" th:href="@{/widerruf}">Widerrufsbelehrung</a><span th:unless="${legalLive}">Widerrufsbelehrung</span>).</p>
+                <details class="collapse collapse-arrow bg-base-200">
+                    <summary class="collapse-title font-semibold min-h-0 py-3">Vertrag widerrufen</summary>
+                    <form class="collapse-content flex flex-col gap-2" th:action="@{/account/withdrawal}" method="post">
+                        <p>Erklärung: „Hiermit widerrufe ich den Vertrag über die Nutzung des persönlichen CiteOlivia-Kontos.“
+                            Name, E-Mail-Adresse und Vertragsdatum deines Kontos werden ergänzt.</p>
+                        <p class="text-sm text-base-content/70">Du erhältst sofort eine Eingangsbestätigung mit Inhalt, Datum und Uhrzeit per E-Mail.</p>
+                        <div><button class="btn btn-error btn-outline">Widerruf bestätigen</button></div>
+                    </form>
+                </details>
+            </th:block>
+        </div>
+    </section>
+
     <section id="delete" class="card bg-base-100 border border-error/40 scroll-mt-8">
         <form class="card-body" th:action="@{/account/delete}" method="post">
             <h2 class="card-title">Konto löschen</h2>
