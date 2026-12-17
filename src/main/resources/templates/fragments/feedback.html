@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Feedback, shown at the section it belongs to -->
+<th:block th:fragment="feedback(name)">
+    <div th:if="${section == name and message != null}" role="alert" class="alert alert-success" th:text="${message}"></div>
+    <div th:if="${section == name and accountError != null}" role="alert" class="alert alert-error" th:text="${accountError}"></div>
+</th:block>
+</body>
+</html>

@@ -1,19 +1,38 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org"
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
       th:replace="~{fragments/layout :: layout('Benutzer', ~{::main})}">
 <body>
 <main class="flex-1 w-full max-w-6xl mx-auto px-4 lg:px-8 py-8">
     <h1 class="text-3xl mb-6">Benutzer</h1>
+    <div th:if="${message}" role="alert" class="alert alert-success mb-4" th:text="${message}"></div>
+    <div th:if="${error}" role="alert" class="alert alert-error mb-4" th:text="${error}"></div>
+    <div th:if="${resetLink}" role="status" class="rounded-box border border-success bg-success/10 p-4 mb-4 flex flex-col gap-2">
+        <p class="font-semibold">Einmal-Link zum Zurücksetzen des Passworts (24 Stunden gültig, nur einmal nutzbar):</p>
+        <input class="input input-sm w-full font-mono text-xs bg-base-100" readonly th:value="${resetLink}" aria-label="Reset-Link">
+        <p class="text-sm">Gib den Link der Person persönlich weiter (nicht öffentlich posten). Er wird nur jetzt angezeigt. Ältere Links dieser Person sind damit ungültig.</p>
+    </div>
     <div class="overflow-x-auto bg-base-100 rounded-box border border-base-300">
         <table class="table">
-            <thead><tr><th>E-Mail</th><th>Name</th><th>Rollen</th><th>Aktiv</th><th>Registriert</th></tr></thead>
+            <thead><tr><th>E-Mail</th><th>Name</th><th>Rollen</th><th>Status</th><th>Registriert</th>
+                <th sec:authorize="hasAuthority('users:manage')">Aktionen</th></tr></thead>
             <tbody>
             <tr th:each="u : ${users}">
                 <td class="font-mono" th:text="${u.email()}"></td>
                 <td th:text="${u.displayName()}"></td>
                 <td th:text="${u.roles()}"></td>
-                <td th:text="${u.enabled()} ? 'ja' : 'nein'"></td>
+                <td><span class="badge badge-sm" th:classappend="${u.enabled()} ? 'badge-ghost' : 'badge-error'"
+                          th:text="${u.enabled()} ? 'aktiv' : 'gesperrt'">aktiv</span></td>
                 <td th:text="${u.createdAtFormatted()}"></td>
+                <td sec:authorize="hasAuthority('users:manage')" class="whitespace-nowrap">
+                    <form class="inline" th:action="@{/admin/users/{id}/reset-link(id=${u.id()})}" method="post">
+                        <button class="btn btn-ghost btn-xs" th:disabled="${!u.enabled()}">Reset-Link</button>
+                    </form>
+                    <form class="inline" th:action="@{/admin/users/{id}/enabled(id=${u.id()})}" method="post">
+                        <input type="hidden" name="enabled" th:value="${!u.enabled()}">
+                        <button class="btn btn-ghost btn-xs" th:classappend="${u.enabled()} ? 'text-error'"
+                                th:text="${u.enabled()} ? 'Sperren' : 'Entsperren'">Sperren</button>
+                    </form>
+                </td>
             </tr>
             </tbody>
         </table>

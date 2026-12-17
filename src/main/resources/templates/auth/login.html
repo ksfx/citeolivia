@@ -9,6 +9,10 @@
             <div th:if="${param.registered}" role="alert" class="alert alert-success">Registrierung erfolgreich – bitte anmelden.</div>
             <div th:if="${param.error}" role="alert" class="alert alert-error">E-Mail oder Passwort falsch.</div>
             <div th:if="${param.logout}" role="alert" class="alert alert-info">Du wurdest abgemeldet.</div>
+            <div th:if="${param.blocked}" role="alert" class="alert alert-warning">Zu viele fehlgeschlagene Anmeldeversuche. Bitte warte ein paar Minuten und versuche es dann erneut.</div>
+            <div th:if="${param.passwordReset}" role="alert" class="alert alert-success">Dein neues Passwort ist gespeichert – bitte melde dich an.</div>
+            <div th:if="${param.emailChanged}" role="alert" class="alert alert-success">Deine E-Mail-Adresse wurde geändert. Bitte melde dich mit der neuen Adresse an.</div>
+            <div th:if="${param.accountDeleted}" role="alert" class="alert alert-info">Dein Konto wurde gelöscht.</div>
             <label class="floating-label">
                 <span>E-Mail</span>
                 <input class="input w-full" type="email" name="email" placeholder="E-Mail" autocomplete="username" required autofocus>

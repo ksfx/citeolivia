@@ -60,6 +60,32 @@ public class AttachmentService {
                 .list();
     }
 
+    /** All attachments of the project visible to the current user (metadata only), e.g. for the export. */
+    @PreAuthorize(ProjectAccess.READ)
+    @Transactional(readOnly = true)
+    public List<AttachmentInfo> listForProject(Long projectId) {
+        long me = ProjectAccess.requireCurrentUserId();
+        return jdbc.sql("""
+                        SELECT a.id, a.reference_entry_id, a.file_name, a.size_bytes, a.created_at, a.shared,
+                               u.display_name, a.uploaded_by
+                        FROM reference_attachment a LEFT JOIN app_user u ON u.id = a.uploaded_by
+                        WHERE a.project_id = :p AND (a.shared OR a.uploaded_by = :me)
+                        ORDER BY a.reference_entry_id, a.id
+                        """)
+                .param("p", projectId)
+                .param("me", me)
+                .query((rs, n) -> new AttachmentInfo(
+                        rs.getLong(1),
+                        rs.getLong(2),
+                        rs.getString(3),
+                        rs.getLong(4),
+                        rs.getTimestamp(5).toInstant(),
+                        rs.getBoolean(6),
+                        rs.getString(7),
+                        rs.getLong(8) == me))
+                .list();
+    }
+
     /** Number of attachments per reference of the project. */
     @PreAuthorize(ProjectAccess.READ)
     @Transactional(readOnly = true)

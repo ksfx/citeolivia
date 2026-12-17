@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('Mein Konto', ~{::main})}">
+<body>
+<main class="flex-1 w-full max-w-4xl mx-auto px-4 lg:px-8 py-8 flex flex-col gap-6">
+    <div>
+        <h1 class="text-3xl">Mein Konto</h1>
+        <p class="mt-1 text-base-content/70">Angemeldet als <span class="font-mono" th:text="${profile.email}">mail</span>
+            · registriert am <span th:text="${#temporals.format(profile.createdAt, 'dd.MM.yyyy')}">01.12.2026</span></p>
+    </div>
+
+
+    <section id="name" class="card bg-base-100 border border-base-300 scroll-mt-8">
+        <form class="card-body" th:action="@{/account/name}" method="post">
+            <h2 class="card-title">Name</h2>
+            <th:block th:replace="~{fragments/feedback :: feedback('name')}"></th:block>
+            <p class="text-sm text-base-content/70">So sehen dich andere Mitglieder in gemeinsamen Projekten.</p>
+            <div class="flex flex-wrap gap-2">
+                <input class="input flex-1 min-w-60" name="displayName" th:value="${profile.displayName}" required maxlength="100"
+                       aria-label="Anzeigename" autocomplete="name">
+                <button class="btn btn-primary">Speichern</button>
+            </div>
+        </form>
+    </section>
+
+    <section id="password" class="card bg-base-100 border border-base-300 scroll-mt-8">
+        <form class="card-body" th:action="@{/account/password}" method="post">
+            <h2 class="card-title">Passwort ändern</h2>
+            <th:block th:replace="~{fragments/feedback :: feedback('password')}"></th:block>
+            <div class="grid sm:grid-cols-3 gap-2">
+                <input class="input w-full" type="password" name="currentPassword" placeholder="Bisheriges Passwort"
+                       autocomplete="current-password" required aria-label="Bisheriges Passwort">
+                <input class="input w-full" type="password" name="newPassword" placeholder="Neues Passwort (min. 12 Zeichen)"
+                       autocomplete="new-password" minlength="12" maxlength="128" required aria-label="Neues Passwort">
+                <input class="input w-full" type="password" name="newPasswordConfirm" placeholder="Neues Passwort wiederholen"
+                       autocomplete="new-password" required aria-label="Neues Passwort wiederholen">
+            </div>
+            <p class="text-sm text-base-content/70">Danach wirst du auf anderen Geräten und in Word abgemeldet.</p>
+            <div><button class="btn btn-primary">Passwort ändern</button></div>
+        </form>
+    </section>
+
+    <section id="email" class="card bg-base-100 border border-base-300 scroll-mt-8">
+        <form class="card-body" th:action="@{/account/email}" method="post">
+            <h2 class="card-title">E-Mail-Adresse ändern</h2>
+            <th:block th:replace="~{fragments/feedback :: feedback('email')}"></th:block>
+            <div class="grid sm:grid-cols-2 gap-2">
+                <input class="input w-full" type="email" name="newEmail" placeholder="Neue E-Mail-Adresse" required
+                       autocomplete="email" maxlength="320" aria-label="Neue E-Mail-Adresse">
+                <input class="input w-full" type="password" name="password" placeholder="Dein Passwort zur Bestätigung"
+                       autocomplete="current-password" required aria-label="Passwort zur Bestätigung">
+            </div>
+            <p class="text-sm text-base-content/70">Die neue Adresse ist ab sofort dein Login. Du wirst überall abgemeldet und meldest dich mit der neuen Adresse wieder an.</p>
+            <div><button class="btn btn-primary">E-Mail ändern</button></div>
+        </form>
+    </section>
+
+    <section id="export" class="card bg-base-100 border border-base-300">
+        <div class="card-body">
+            <h2 class="card-title">Alle Daten exportieren</h2>
+            <p class="text-sm text-base-content/70">Eine ZIP-Datei mit deinen Kontodaten und für jedes Projekt, in dem du Mitglied bist:
+                Literatur als BibTeX und RIS, Wissenselemente als Markdown und die PDFs, die du sehen darfst.</p>
+            <div><a class="btn btn-outline" th:href="@{/account/export.zip}">ZIP herunterladen</a></div>
+        </div>
+    </section>
+
+    <section id="delete" class="card bg-base-100 border border-error/40 scroll-mt-8">
+        <form class="card-body" th:action="@{/account/delete}" method="post">
+            <h2 class="card-title">Konto löschen</h2>
+            <th:block th:replace="~{fragments/feedback :: feedback('delete')}"></th:block>
+            <ul class="list-disc pl-5 text-sm text-base-content/80">
+                <li>Projekte, in denen nur du Mitglied bist, werden mit allen Titeln, Notizen und PDFs gelöscht.</li>
+                <li>Aus gemeinsamen Projekten wirst du entfernt. Deine privaten Notizen und PDFs dort werden gelöscht, gemeinsame Inhalte bleiben ohne deinen Namen erhalten.</li>
+                <li>Du wirst überall abgemeldet. Das kann nicht rückgängig gemacht werden. Exportiere deine Daten vorher.</li>
+            </ul>
+            <div th:if="${!#lists.isEmpty(blockers)}" role="alert" class="alert alert-warning flex-col items-start">
+                <p>Du bist einziger Eigentümer dieser Projekte mit weiteren Mitgliedern. Übertrage zuerst die Eigentümerschaft (Reiter „Mitglieder“) oder lösche das Projekt:</p>
+                <ul class="list-disc pl-5">
+                    <li th:each="b : ${blockers}">
+                        <a class="link" th:href="@{/projects/{id}/members(id=${b.projectId})}" th:text="${b.projectName}">Projekt</a>
+                        (<span th:text="${b.otherMembers == 1} ? '1 weiteres Mitglied' : |${b.otherMembers} weitere Mitglieder|"></span>)
+                    </li>
+                </ul>
+            </div>
+            <th:block th:if="${#lists.isEmpty(blockers)}">
+                <input class="input w-full sm:max-w-sm" type="password" name="password" placeholder="Dein Passwort zur Bestätigung"
+                       autocomplete="current-password" required aria-label="Passwort zur Bestätigung">
+                <label class="flex items-center gap-2 text-sm cursor-pointer">
+                    <input type="checkbox" name="confirm" value="true" class="checkbox checkbox-sm checkbox-error" required>
+                    <span>Ja, mein Konto und meine Daten endgültig löschen</span>
+                </label>
+                <div><button class="btn btn-error">Konto endgültig löschen</button></div>
+            </th:block>
+        </form>
+    </section>
+</main>
+</body>
+</html>

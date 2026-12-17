@@ -8,15 +8,19 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.AuthenticationFailureHandler;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
 import org.springframework.security.web.authentication.SavedRequestAwareAuthenticationSuccessHandler;
+import org.springframework.security.web.authentication.SimpleUrlAuthenticationFailureHandler;
 
 /**
  * Central web security configuration.
@@ -69,7 +73,7 @@ class SecurityConfig {
                 .formLogin(form -> form.loginPage("/word/login")
                         .usernameParameter("email")
                         .successHandler(success)
-                        .failureUrl("/word/login?error")
+                        .failureHandler(failureHandler("/word/login?error", "/word/login?error&blocked"))
                         .permitAll())
                 .logout(logout -> logout.logoutUrl("/word/logout")
                         .logoutSuccessUrl("/word/login?logout")
@@ -100,6 +104,7 @@ class SecurityConfig {
                                 "/",
                                 "/login",
                                 "/register",
+                                "/reset-password/*",
                                 "/word-add-in",
                                 "/css/**",
                                 "/js/**",
@@ -119,9 +124,25 @@ class SecurityConfig {
                 .formLogin(form -> form.loginPage("/login")
                         .usernameParameter("email")
                         .defaultSuccessUrl("/dashboard")
+                        .failureHandler(failureHandler("/login?error", "/login?blocked"))
                         .permitAll())
                 .logout(logout -> logout.logoutSuccessUrl("/login?logout").permitAll());
         return http.build();
+    }
+
+    /** Wrong credentials and blocked attempts lead to different (account-neutral) messages. */
+    private static AuthenticationFailureHandler failureHandler(String errorUrl, String blockedUrl) {
+        SimpleUrlAuthenticationFailureHandler error = new SimpleUrlAuthenticationFailureHandler(errorUrl);
+        SimpleUrlAuthenticationFailureHandler blocked = new SimpleUrlAuthenticationFailureHandler(blockedUrl);
+        return (request, response, exception) -> (exception instanceof LoginBlockedException ? blocked : error)
+                .onAuthenticationFailure(request, response, exception);
+    }
+
+    /** Form login against the own user table, with the login throttle in front (P3). */
+    @Bean
+    AuthenticationProvider authenticationProvider(
+            UserDetailsService userDetailsService, PasswordEncoder passwordEncoder, LoginThrottle throttle) {
+        return new ThrottledAuthenticationProvider(userDetailsService, passwordEncoder, throttle);
     }
 
     /** Delegating encoder: BCrypt for new hashes, still verifies other prefixed formats. */

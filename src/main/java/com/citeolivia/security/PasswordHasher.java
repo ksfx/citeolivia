@@ -18,4 +18,9 @@ public class PasswordHasher {
     public String hash(String rawPassword) {
         return passwordEncoder.encode(rawPassword);
     }
+
+    /** Whether the raw password matches the stored hash (e.g. to confirm account changes). */
+    public boolean matches(String rawPassword, String passwordHash) {
+        return rawPassword != null && passwordHash != null && passwordEncoder.matches(rawPassword, passwordHash);
+    }
 }

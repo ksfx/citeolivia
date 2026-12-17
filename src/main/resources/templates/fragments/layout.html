@@ -34,6 +34,7 @@
         <th:block sec:authorize="isAuthenticated()">
             <a class="btn btn-ghost" th:href="@{/dashboard}">Meine Projekte</a>
             <a class="btn btn-ghost" sec:authorize="hasAuthority('users:read')" th:href="@{/admin/users}">Benutzer</a>
+            <a class="btn btn-ghost" th:href="@{/account}">Konto</a>
             <form th:action="@{/logout}" method="post">
                 <button type="submit" class="btn btn-outline">Abmelden</button>
             </form>
