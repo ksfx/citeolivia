@@ -16,7 +16,8 @@ public record RegistrationForm(
         @NotBlank(message = "Bitte Passwort angeben") @Size(min = 12, max = 128, message = "Mindestens 12 Zeichen")
         String password,
 
-        String passwordConfirm) {
+        String passwordConfirm,
+        String kurs) {
 
     public RegistrationForm {
         email = email == null ? null : email.strip();
@@ -24,7 +25,7 @@ public record RegistrationForm(
     }
 
     public static RegistrationForm empty() {
-        return new RegistrationForm("", "", "", "");
+        return new RegistrationForm("", "", "", "", null);
     }
 
     @AssertTrue(message = "Passwörter stimmen nicht überein")

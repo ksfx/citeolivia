@@ -19,11 +19,20 @@ public class UserService {
     private final UserRepository users;
     private final RoleRepository roles;
     private final PasswordHasher passwordHasher;
+    private final org.springframework.jdbc.core.simple.JdbcClient jdbc;
+    private final UsageEvents events;
 
-    UserService(UserRepository users, RoleRepository roles, PasswordHasher passwordHasher) {
+    UserService(
+            UserRepository users,
+            RoleRepository roles,
+            PasswordHasher passwordHasher,
+            org.springframework.jdbc.core.simple.JdbcClient jdbc,
+            UsageEvents events) {
         this.users = users;
         this.roles = roles;
         this.passwordHasher = passwordHasher;
+        this.jdbc = jdbc;
+        this.events = events;
     }
 
     public static String normalizeEmail(String email) {
@@ -55,7 +64,14 @@ public class UserService {
             user.grant(role(Role.ADMIN));
         }
         try {
-            return Optional.of(users.save(user).getId());
+            long id = users.save(user).getId();
+            UsageEvents.normalizeCourse(command.course())
+                    .ifPresent(c -> jdbc.sql("UPDATE app_user SET course_code = :c WHERE id = :id")
+                            .param("c", c)
+                            .param("id", id)
+                            .update());
+            events.record(id, UsageEvents.Type.REGISTERED);
+            return Optional.of(id);
         } catch (DuplicateKeyException e) {
             // registered concurrently – same silent outcome
             log.info("Registration for an already registered address ignored");

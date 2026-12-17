@@ -3,7 +3,10 @@
       th:replace="~{fragments/layout :: layout('Benutzer', ~{::main})}">
 <body>
 <main class="flex-1 w-full max-w-6xl mx-auto px-4 lg:px-8 py-8">
-    <h1 class="text-3xl mb-6">Benutzer</h1>
+    <div class="flex flex-wrap items-baseline justify-between gap-2 mb-6">
+        <h1 class="text-3xl">Benutzer</h1>
+        <a class="link link-primary" th:href="@{/admin/pilot}">Pilot-Kennzahlen</a>
+    </div>
     <div th:if="${message}" role="alert" class="alert alert-success mb-4" th:text="${message}"></div>
     <div th:if="${error}" role="alert" class="alert alert-error mb-4" th:text="${error}"></div>
     <div th:if="${resetLink}" role="status" class="rounded-box border border-success bg-success/10 p-4 mb-4 flex flex-col gap-2">

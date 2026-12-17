@@ -6,6 +6,8 @@
     <div class="card w-full max-w-md bg-base-100 border border-base-300">
         <form class="card-body" th:action="@{/register}" th:object="${form}" method="post" novalidate>
             <div th:replace="~{fragments/auth-card :: brand('Konto erstellen')}"></div>
+            <input type="hidden" th:field="*{kurs}">
+            <p th:if="${form.kurs}" class="text-center"><span class="badge badge-accent" th:text="|Kurs: ${form.kurs}|">Kurs: XYZ</span></p>
             <div th:if="${#fields.hasGlobalErrors()}" role="alert" class="alert alert-error">
                 <span th:each="e : ${#fields.globalErrors()}" th:text="${e}"></span>
             </div>

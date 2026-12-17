@@ -2,6 +2,7 @@ package com.citeolivia.library;
 
 import com.citeolivia.library.citation.CitationStyle;
 import com.citeolivia.security.ProjectAccess;
+import com.citeolivia.user.UsageEvents;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -25,9 +26,12 @@ public class DocumentCitationService {
     private final ReferenceRepository references;
     private final ProjectRepository projects;
 
-    DocumentCitationService(ReferenceRepository references, ProjectRepository projects) {
+    private final UsageEvents events;
+
+    DocumentCitationService(ReferenceRepository references, ProjectRepository projects, UsageEvents events) {
         this.references = references;
         this.projects = projects;
+        this.events = events;
     }
 
     /** A citation in the document: the cited reference and an optional page range ("436" or "436-438"). */
@@ -48,6 +52,10 @@ public class DocumentCitationService {
         for (Citation c : citations) {
             Reference r = found.get(c.referenceId());
             result.add(r == null ? null : style.inText(r, blankToNull(c.pages())));
+        }
+        if (!found.isEmpty()) {
+            // pilot metric (P7): someone cited from CiteOlivia in Word
+            events.record(ProjectAccess.currentUserId(), UsageEvents.Type.WORD_CITATION);
         }
         return result;
     }

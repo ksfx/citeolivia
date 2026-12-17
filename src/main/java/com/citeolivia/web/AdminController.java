@@ -1,6 +1,8 @@
 package com.citeolivia.web;
 
 import com.citeolivia.user.AccountException;
+import com.citeolivia.user.PilotMetricsService;
+import com.citeolivia.user.UsageEvents;
 import com.citeolivia.user.UserAdminService;
 import com.citeolivia.user.UserService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -19,10 +21,31 @@ class AdminController {
 
     private final UserService userService;
     private final UserAdminService admin;
+    private final PilotMetricsService pilot;
 
-    AdminController(UserService userService, UserAdminService admin) {
+    AdminController(UserService userService, UserAdminService admin, PilotMetricsService pilot) {
         this.userService = userService;
         this.admin = admin;
+        this.pilot = pilot;
+    }
+
+    /** Pilot goals per course code (P7); {@code ?kurs=} builds the registration link for a course. */
+    @GetMapping("/admin/pilot")
+    String pilot(@RequestParam(required = false) String kurs, HttpServletRequest request, Model model) {
+        model.addAttribute("figures", pilot.figures());
+        UsageEvents.normalizeCourse(kurs).ifPresent(c -> {
+            model.addAttribute("course", c);
+            model.addAttribute(
+                    "courseLink",
+                    ServletUriComponentsBuilder.fromContextPath(request)
+                            .path("/register")
+                            .queryParam("kurs", c)
+                            .toUriString());
+        });
+        if (kurs != null && !kurs.isBlank() && UsageEvents.normalizeCourse(kurs).isEmpty()) {
+            model.addAttribute("error", "Kurs-Codes bestehen aus 2 bis 40 Buchstaben, Ziffern, - oder _.");
+        }
+        return "admin/pilot";
     }
 
     @GetMapping("/admin/users")

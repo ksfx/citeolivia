@@ -4,6 +4,7 @@ import com.citeolivia.library.citation.CitationStyle;
 import com.citeolivia.library.citation.Formatted;
 import com.citeolivia.library.exchange.BibTexImporter;
 import com.citeolivia.security.ProjectAccess;
+import com.citeolivia.user.UsageEvents;
 import java.text.Collator;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -30,13 +31,16 @@ public class ReferenceService {
     private final CategoryService categories;
     private final JdbcClient jdbc;
     private final UserNames userNames;
+    private final UsageEvents events;
 
     ReferenceService(
             ReferenceRepository references,
             ProjectRepository projects,
             CategoryService categories,
             JdbcClient jdbc,
-            UserNames userNames) {
+            UserNames userNames,
+            UsageEvents events) {
+        this.events = events;
         this.references = references;
         this.projects = projects;
         this.categories = categories;
@@ -181,7 +185,9 @@ public class ReferenceService {
         Reference r = Reference.create(projectId, draft, key);
         r.editedBy(ProjectAccess.requireCurrentUserId());
         r.assignCategories(categories.validIds(projectId, categoryIds));
-        return references.save(r).getId();
+        long id = references.save(r).getId();
+        events.record(ProjectAccess.currentUserId(), UsageEvents.Type.REFERENCE_CREATED);
+        return id;
     }
 
     /**
@@ -259,6 +265,9 @@ public class ReferenceService {
             r.editedBy(ProjectAccess.requireCurrentUserId());
             references.save(r);
             imported++;
+        }
+        if (imported > 0) {
+            events.record(ProjectAccess.currentUserId(), UsageEvents.Type.REFERENCE_CREATED);
         }
         return new ImportResult(imported, skipped);
     }

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('Pilot-Kennzahlen', ~{::main})}">
+<body>
+<main class="flex-1 w-full max-w-6xl mx-auto px-4 lg:px-8 py-8 flex flex-col gap-6">
+    <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <h1 class="text-3xl">Pilot-Kennzahlen</h1>
+        <a class="link link-primary" th:href="@{/admin/users}">Benutzer</a>
+    </div>
+    <p class="text-base-content/70 max-w-3xl">Gemessen wird serverseitig, ohne Cookies und ohne Drittanbieter: Registrierung, erster Titel,
+        Zitat aus CiteOlivia in Word und aktive Tage – je Person höchstens ein Eintrag pro Art und Tag.
+        Quoten zählen nur Personen, deren Beobachtungszeitraum abgeschlossen ist.</p>
+
+    <section class="card bg-base-100 border border-base-300">
+        <form class="card-body" th:action="@{/admin/pilot}" method="get">
+            <h2 class="card-title">Registrierungslink für einen Kurs</h2>
+            <div th:if="${error}" role="alert" class="alert alert-error" th:text="${error}"></div>
+            <div class="flex flex-wrap gap-2">
+                <input class="input flex-1 min-w-60 font-mono" name="kurs" th:value="${course}" placeholder="Kurs-Code, z. B. WS26-MEDIEN"
+                       maxlength="40" aria-label="Kurs-Code">
+                <button class="btn btn-primary">Link anzeigen</button>
+            </div>
+            <input th:if="${courseLink}" class="input w-full font-mono text-sm" readonly th:value="${courseLink}" aria-label="Registrierungslink">
+            <p class="text-sm text-base-content/60">Wer sich über diesen Link registriert, wird dem Kurs zugeordnet. Bestehende Konten ändern sich nicht.</p>
+        </form>
+    </section>
+
+    <div class="overflow-x-auto bg-base-100 rounded-box border border-base-300">
+        <table class="table">
+            <thead>
+            <tr>
+                <th>Kurs</th>
+                <th class="text-right">Registriert</th>
+                <th class="text-right">Erster Titel</th>
+                <th class="text-right">Word-Zitat in 7 Tagen</th>
+                <th class="text-right">Rückkehr Tag 8–30</th>
+                <th class="text-right">Aktiv (7 Tage)</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="f : ${figures}">
+                <td class="font-mono" th:text="${f.course ?: 'ohne Kurs'}">WS26</td>
+                <td class="text-right" th:text="${f.registered}">12</td>
+                <td class="text-right"><strong th:text="${f.firstReferenceRate()}">80 %</strong>
+                    <span class="block text-xs text-base-content/60" th:text="|${f.firstReference} von ${f.registered}|"></span></td>
+                <td class="text-right"><strong th:text="${f.word7Rate()}">50 %</strong>
+                    <span class="block text-xs text-base-content/60" th:text="|${f.word7} von ${f.word7Done} abgeschlossen|"></span>
+                    <span th:if="${f.word7Running > 0}" class="block text-xs text-base-content/60" th:text="|+ ${f.word7Running} (läuft noch)|"></span></td>
+                <td class="text-right"><strong th:text="${f.return30Rate()}">40 %</strong>
+                    <span class="block text-xs text-base-content/60" th:text="|${f.return30} von ${f.return30Done} abgeschlossen|"></span>
+                    <span th:if="${f.return30Running > 0}" class="block text-xs text-base-content/60" th:text="|+ ${f.return30Running} (läuft noch)|"></span></td>
+                <td class="text-right" th:text="${f.active7}">5</td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(figures)}"><td colspan="6" class="text-base-content/60">Noch keine Registrierungen.</td></tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>

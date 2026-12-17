@@ -1,6 +1,7 @@
 package com.citeolivia.web;
 
 import com.citeolivia.user.RegistrationCommand;
+import com.citeolivia.user.UsageEvents;
 import com.citeolivia.user.UserService;
 import jakarta.validation.Valid;
 import org.springframework.stereotype.Controller;
@@ -9,6 +10,7 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
@@ -25,9 +27,11 @@ class AuthController {
         return "auth/login";
     }
 
+    /** {@code ?kurs=XYZ}: course code of a pilot, stored at the new account (P7). */
     @GetMapping("/register")
-    String registerForm(Model model) {
-        model.addAttribute("form", RegistrationForm.empty());
+    String registerForm(@RequestParam(required = false) String kurs, Model model) {
+        String course = UsageEvents.normalizeCourse(kurs).orElse(null);
+        model.addAttribute("form", new RegistrationForm("", "", "", "", course));
         return "auth/register";
     }
 
@@ -45,7 +49,7 @@ class AuthController {
             return "auth/register";
         }
         if (userService
-                .register(new RegistrationCommand(form.email(), form.displayName(), form.password()))
+                .register(new RegistrationCommand(form.email(), form.displayName(), form.password(), form.kurs()))
                 .isEmpty()) {
             binding.rejectValue("email", "duplicate", "Diese E-Mail-Adresse ist bereits registriert.");
             model.addAttribute("emailTaken", true);
