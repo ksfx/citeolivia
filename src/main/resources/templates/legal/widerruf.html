@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('Widerrufsbelehrung', ~{::main})}">
+<body>
+<main class="flex-1 w-full max-w-3xl mx-auto px-4 lg:px-8 py-10">
+    <!-- Text: Wiki legal/AGB, Anlage "Widerrufsbelehrung für Verbraucher" (decision 18.12.2026). -->
+    <article class="prose-legal">
+        <h1>Widerrufsbelehrung für Verbraucher</h1>
+        <p class="lead">Anlage zu den <a th:href="@{/agb}">AGB</a>, gilt auch für das kostenlose Konto</p>
+
+        <h2>Dein Widerrufsrecht</h2>
+        <p>Du kannst diesen Vertrag innerhalb von 14 Tagen ohne Begründung widerrufen. Die Frist beginnt am Tag des Vertragsschlusses, frühestens jedoch, wenn wir dich ordnungsgemäß über dein Widerrufsrecht informiert haben. Teile uns deinen Entschluss durch eine eindeutige Erklärung mit, etwa per E-Mail oder Brief. Du erreichst uns unter <span th:text="${legal.get('operator.name')}">Name</span>, <span th:text="${#strings.listJoin(legal.lines('operator.address'), ', ')}">Anschrift</span>, <a th:href="|mailto:${legal.get('operator.email')}|" th:text="${legal.get('operator.email')}">mail</a><th:block th:if="${legal.get('operator.phone')}">, <span th:text="${legal.get('operator.phone')}">Telefon</span></th:block>. Du kannst das unten stehende Formular verwenden. Es genügt auch eine eigene Erklärung. Es reicht aus, dass du die Erklärung vor Ablauf der Frist absendest. Online kannst du deinen Widerruf auf deiner Konto-Seite unter „Vertrag widerrufen“ erklären. Wähle „Vertrag widerrufen“ und sende die Erklärung mit „Widerruf bestätigen“ ab. Wir bestätigen dir den Eingang unverzüglich auf einem dauerhaften Datenträger, etwa per E-Mail, mit dem Inhalt deiner Erklärung sowie dem Eingangsdatum und der Uhrzeit.</p>
+
+        <h2>Was nach deinem Widerruf geschieht</h2>
+        <p>Mit dem Widerruf endet der Nutzungsvertrag. Für die bis zum Widerruf erbrachte kostenlose Leistung fallen keine Kosten an. Du kannst die Herausgabe deiner Projektinhalte nach Ziffer 8 der AGB verlangen. Bei diesem unentgeltlichen Dienstleistungsvertrag erlischt das gesetzliche Widerrufsrecht vorzeitig, wenn wir die Dienstleistung vollständig erbracht haben. Die bloße Freischaltung deines laufenden Kontos genügt dafür nicht.</p>
+
+        <h2>Muster für deinen Widerruf</h2>
+        <p>An <span th:text="${legal.get('operator.name')}">Name</span>, <span th:text="${#strings.listJoin(legal.lines('operator.address'), ', ')}">Anschrift</span>, <span th:text="${legal.get('operator.email')}">mail</span>:<br>
+            Hiermit widerrufe ich / widerrufen wir den Vertrag über die Nutzung des persönlichen CiteOlivia-Kontos.</p>
+        <p>Vertrag abgeschlossen am ______________________________<br>
+            Name ______________________________<br>
+            Anschrift ______________________________<br>
+            Datum ______________________________<br>
+            Unterschrift ______________________________</p>
+        <p>Eine Unterschrift ist nur nötig, wenn du dieses Formular auf Papier verwendest.</p>
+    </article>
+</main>
+</body>
+</html>

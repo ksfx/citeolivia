@@ -108,6 +108,7 @@ class SecurityConfig {
                                 "/impressum",
                                 "/datenschutz",
                                 "/agb",
+                                "/widerruf",
                                 "/word-add-in",
                                 "/css/**",
                                 "/js/**",

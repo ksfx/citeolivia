@@ -30,6 +30,11 @@ class LegalController {
         return page("legal/agb");
     }
 
+    @GetMapping("/widerruf")
+    String withdrawal() {
+        return page("legal/widerruf");
+    }
+
     private String page(String view) {
         if (!legal.isLive()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);

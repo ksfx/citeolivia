@@ -38,6 +38,15 @@ public class LegalInfo {
         REQUIRED.put("citeolivia.terms.consumer-dispute", "Erklärung zur Verbraucherschlichtung");
     }
 
+    /**
+     * The withdrawal notice promises an online withdrawal function on the account page with a
+     * confirmation on a durable medium (e-mail). Until that function exists (P8), the legal pages must
+     * not go live, whatever is configured.
+     */
+    static final boolean WITHDRAWAL_FUNCTION_AVAILABLE = false;
+
+    static final String WITHDRAWAL_FUNCTION = "Elektronische Widerrufsfunktion auf der Konto-Seite (P8)";
+
     private static final Logger log = LoggerFactory.getLogger(LegalInfo.class);
 
     private final Environment env;
@@ -51,11 +60,22 @@ public class LegalInfo {
                 missing.add(key);
             }
         }
+        if (!withdrawalFunctionAvailable()) {
+            missing.add(WITHDRAWAL_FUNCTION);
+        }
         if (!missing.isEmpty()) {
             log.warn(
                     "Rechtsseiten (Impressum, Datenschutz, AGB) bleiben aus – es fehlen: {}",
-                    missing.stream().map(k -> k + " (" + REQUIRED.get(k) + ")").toList());
+                    missing.stream()
+                            .map(k -> REQUIRED.containsKey(k) ? k + " (" + REQUIRED.get(k) + ")" : k)
+                            .toList());
         }
+    }
+
+    /** Overridable in tests (the pages themselves can be checked before the function exists). */
+    boolean withdrawalFunctionAvailable() {
+        return WITHDRAWAL_FUNCTION_AVAILABLE
+                || Boolean.parseBoolean(env.getProperty("citeolivia.legal.test-ignore-withdrawal-function"));
     }
 
     /** Whether all required details are set – only then the legal pages are served. */

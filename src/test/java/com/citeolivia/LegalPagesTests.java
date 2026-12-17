@@ -53,7 +53,7 @@ class LegalPagesTests {
 
         @Test
         void pagesAndLinksStayOff() throws Exception {
-            for (String page : new String[] {"/impressum", "/datenschutz", "/agb"}) {
+            for (String page : new String[] {"/impressum", "/datenschutz", "/agb", "/widerruf"}) {
                 mvc.perform(get(page)).andExpect(status().isNotFound());
             }
             mvc.perform(get("/"))
@@ -85,7 +85,8 @@ class LegalPagesTests {
                 "citeolivia.privacy.effective-date=1. Januar 2027",
                 "citeolivia.terms.version=2027-01-01",
                 "citeolivia.terms.effective-date=1. Januar 2027",
-                "citeolivia.terms.consumer-dispute=Wir nehmen an keinem Streitbeilegungsverfahren teil."
+                "citeolivia.terms.consumer-dispute=Wir nehmen an keinem Streitbeilegungsverfahren teil.",
+                "citeolivia.legal.test-ignore-withdrawal-function=true"
             })
     @ActiveProfiles("test")
     @AutoConfigureMockMvc
@@ -104,7 +105,7 @@ class LegalPagesTests {
 
         @Test
         void pagesArePublicAndContainNoPlaceholders() throws Exception {
-            for (String page : new String[] {"/impressum", "/datenschutz", "/agb"}) {
+            for (String page : new String[] {"/impressum", "/datenschutz", "/agb", "/widerruf"}) {
                 String html = mvc.perform(get(page))
                         .andExpect(status().isOk())
                         .andReturn()
@@ -129,7 +130,8 @@ class LegalPagesTests {
                     .andExpect(content().string(containsString("href=\"/impressum\"")))
                     .andExpect(content().string(containsString("href=\"/datenschutz\"")));
             mvc.perform(get("/register"))
-                    .andExpect(content().string(containsString("Mit der Registrierung akzeptierst du die")));
+                    .andExpect(content().string(containsString("Mit der Registrierung akzeptierst du die")))
+                    .andExpect(content().string(containsString("href=\"/widerruf\"")));
             register(mvc, "anna@example.com");
             assertThat(jdbc.sql("SELECT terms_version FROM app_user WHERE email = 'anna@example.com'")
                             .query(String.class)

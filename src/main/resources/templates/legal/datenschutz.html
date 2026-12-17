@@ -45,7 +45,7 @@
         <h2>Nutzungsstatistik für Kurse und Produktverbesserung</h2>
         <p>Damit wir sehen, ob CiteOlivia beim Einstieg ins Schreiben hilft, zählen wir auf unserem Server einige wenige Nutzungsereignisse: Registrierung, Anlegen eines Titels, Einfügen eines Zitats in Word und Tage, an denen du CiteOlivia angemeldet nutzt. Je Ereignisart und Tag speichern wir höchstens einen Eintrag mit Uhrzeit und deiner Konto-Kennung. <strong>Inhalte</strong> deiner Projekte oder Dokumente erfassen wir dabei <strong>nicht</strong>, und wir verwenden dafür weder Cookies noch Analysedienste Dritter.</p>
         <p>Hast du dich über einen Kurslink registriert, speichern wir zusätzlich den Kurs-Code (z. B. „WS26-MEDIEN“). Ausgewertet wird nur in Summen je Kurs, etwa wie viele Teilnehmende innerhalb einer Woche ein erstes Zitat in Word erstellt haben. Einzelne Personen sind in der Auswertung nicht zu sehen. Kurse mit weniger als <span th:text="${legal.get('metrics.min-course-size')}">5</span> Personen werten wir nicht aus. Lehrende erhalten keine Daten über einzelne Teilnehmende.</p>
-        <p>Rechtsgrundlage ist unser berechtigtes Interesse, CiteOlivia zu verbessern und den Nutzen in Kursen zu bewerten (Art. 6 Abs. 1 Buchst. f DSGVO). Du kannst jederzeit widersprechen, auf deiner Konto-Seite oder per Nachricht an <a th:href="|mailto:${legal.privacyEmail()}|" th:text="${legal.privacyEmail()}">mail</a>. Die Einträge löschen wir nach <span th:text="${legal.get('metrics.retention-months')}">13</span> Monaten, spätestens mit deinem Konto.</p>
+        <p>Rechtsgrundlage ist unser berechtigtes Interesse, CiteOlivia zu verbessern und den Nutzen in Kursen zu bewerten (Art. 6 Abs. 1 Buchst. f DSGVO). Du kannst jederzeit widersprechen: auf deiner Konto-Seite mit dem Häkchen „Meine Nutzung nicht erfassen“ oder per Nachricht an <a th:href="|mailto:${legal.privacyEmail()}|" th:text="${legal.privacyEmail()}">mail</a>. Dann erfassen wir nichts mehr und löschen die bisherigen Einträge sofort. Sonst löschen wir die Einträge nach <span th:text="${legal.get('metrics.retention-months')}">13</span> Monaten, spätestens mit deinem Konto.</p>
 
         <h2>Cookies und andere Speicher auf deinem Gerät</h2>
         <p>Wir verwenden nur technisch notwendige Cookies, damit du angemeldet bleibst:</p>
@@ -53,7 +53,7 @@
             <thead><tr><th>Cookie</th><th>Wann</th><th>Zweck</th><th>Dauer</th></tr></thead>
             <tbody>
             <tr><td><code>SESSION</code></td><td>Anmeldung auf citeolivia.com</td><td>hält dich angemeldet</td><td>bis zur Abmeldung bzw. 30 Minuten nach der letzten Aktivität</td></tr>
-            <tr><td><code>CO_WORD_SESSION</code></td><td>Anmeldung im Word-Add-in, nur für <code>/word</code></td><td>hält dich in der Seitenleiste angemeldet</td><td>bis zur Abmeldung bzw. 30 Minuten nach der letzten Aktivität</td></tr>
+            <tr><td><code>CO_WORD_SESSION</code></td><td>Anmeldung im Word-Add-in, nur für <code>/word</code></td><td>hält dich in der Seitenleiste angemeldet</td><td>bis zur Abmeldung bzw. 8 Stunden nach der letzten Aktivität</td></tr>
             </tbody>
         </table>
         <p>Diese Zugriffe sind für die von dir gewünschte Funktion unbedingt erforderlich (§ 25 Abs. 2 Nr. 2 TDDDG). Die damit verbundene Verarbeitung beruht auf Art. 6 Abs. 1 Buchst. b DSGVO. Analyse-, Tracking- oder Werbe-Cookies setzen wir nicht ein.</p>
