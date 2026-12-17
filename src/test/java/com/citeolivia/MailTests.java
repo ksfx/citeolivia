@@ -58,6 +58,7 @@ class MailTests {
 
     @Nested
     @SpringBootTest(properties = "citeolivia.mail.from=CiteOlivia <noreply@example.org>")
+    @org.springframework.context.annotation.Import(com.citeolivia.user.WithdrawalRetentionAccess.class)
     @ActiveProfiles("test")
     @AutoConfigureMockMvc
     class WithMail {
@@ -84,26 +85,67 @@ class MailTests {
         @Autowired
         JdbcClient jdbc;
 
+        @Autowired
+        com.citeolivia.user.WithdrawalRetentionAccess retention;
+
+        private Cookie admin;
         private Cookie anna;
 
         @BeforeEach
         void setUp() throws Exception {
             jdbc.sql("TRUNCATE app_user, spring_session, login_failure, contract_withdrawal CASCADE")
                     .update();
+            admin = registerAndLogin("admin@example.com", "Admin"); // first user = admin
+            anna = registerAndLogin("anna@example.com", "Anna");
             SENT.clear();
+        }
+
+        private Cookie registerAndLogin(String email, String name) throws Exception {
             mvc.perform(post("/register")
                     .with(csrf())
-                    .param("email", "anna@example.com")
-                    .param("displayName", "Anna")
+                    .param("email", email)
+                    .param("displayName", name)
                     .param("password", PASSWORD)
                     .param("passwordConfirm", PASSWORD));
-            anna = mvc.perform(formLogin("/login")
+            return mvc.perform(formLogin("/login")
                             .userParameter("email")
-                            .user("anna@example.com")
+                            .user(email)
                             .password(PASSWORD))
                     .andReturn()
                     .getResponse()
                     .getCookie("SESSION");
+        }
+
+        private long id(String email) {
+            return jdbc.sql("SELECT id FROM app_user WHERE email = :e")
+                    .param("e", email)
+                    .query(Long.class)
+                    .single();
+        }
+
+        private long createProject(Cookie who, String name) throws Exception {
+            String location = mvc.perform(post("/projects")
+                            .cookie(who)
+                            .with(csrf())
+                            .param("name", name)
+                            .param("thesisOutline", "false"))
+                    .andReturn()
+                    .getResponse()
+                    .getRedirectedUrl();
+            return Long.parseLong(location.replaceAll("\\D+", " ").strip().split(" ")[0]);
+        }
+
+        private void invite(Cookie owner, long projectId, Cookie who, String role) throws Exception {
+            String url = (String) mvc.perform(post("/projects/" + projectId + "/members/invitations")
+                            .cookie(owner)
+                            .with(csrf())
+                            .param("role", role))
+                    .andReturn()
+                    .getFlashMap()
+                    .get("inviteUrl");
+            mvc.perform(post("/invite/" + url.substring(url.lastIndexOf('/') + 1))
+                    .cookie(who)
+                    .with(csrf()));
         }
 
         @AfterEach
@@ -191,11 +233,11 @@ class MailTests {
         }
 
         @Test
-        void electronicWithdrawalIsStoredAndConfirmed() throws Exception {
+        void electronicWithdrawalLocksTheAccountAndIsConfirmed() throws Exception {
             mvc.perform(get("/account").cookie(anna))
                     .andExpect(content().string(containsString("Widerruf bestätigen")));
             mvc.perform(post("/account/withdrawal").cookie(anna).with(csrf()))
-                    .andExpect(redirectedUrl("/account#withdrawal"));
+                    .andExpect(redirectedUrl("/login?withdrawn"));
             assertThat(jdbc.sql("SELECT statement FROM contract_withdrawal")
                             .query(String.class)
                             .single())
@@ -205,11 +247,115 @@ class MailTests {
                 assertThat(m.getSubject()).contains("Eingangsbestätigung");
                 assertThat(m.getText())
                         .contains("Hiermit widerrufe ich")
-                        .containsPattern("\\d{2}\\.\\d{2}\\.\\d{4} um");
+                        .containsPattern("\\d{2}\\.\\d{2}\\.\\d{4} um")
+                        .contains("Konto ist ab sofort gesperrt")
+                        .containsPattern("Bis zum \\d{2}\\.\\d{2}\\.\\d{4} kannst du eine Kopie");
             });
-            mvc.perform(get("/account").cookie(anna))
-                    .andExpect(content().string(containsString("Dein Widerruf ist am")))
-                    .andExpect(content().string(not(containsString("Widerruf bestätigen"))));
+            // contract ended: locked, logged out, no new login
+            mvc.perform(get("/account").cookie(anna)).andExpect(redirectedUrl("/login"));
+            mvc.perform(formLogin("/login")
+                            .userParameter("email")
+                            .user("anna@example.com")
+                            .password(PASSWORD))
+                    .andExpect(redirectedUrl("/login?error"));
+            mvc.perform(get("/admin/users").cookie(admin))
+                    .andExpect(content().string(containsString("Löschung am")))
+                    .andExpect(content().string(containsString("Datenkopie (ZIP)")));
+        }
+
+        @Test
+        void theOnlyAdminCannotWithdrawOnline() throws Exception {
+            mvc.perform(post("/account/withdrawal").cookie(admin).with(csrf()))
+                    .andExpect(redirectedUrl("/account#withdrawal"));
+            assertThat(jdbc.sql("SELECT count(*) FROM contract_withdrawal")
+                            .query(Long.class)
+                            .single())
+                    .isZero();
+            assertThat(jdbc.sql("SELECT enabled FROM app_user WHERE email = 'admin@example.com'")
+                            .query(Boolean.class)
+                            .single())
+                    .isTrue();
+        }
+
+        @Test
+        void adminHandsOutADataCopyOnlyAfterAWithdrawal() throws Exception {
+            createProject(anna, "Annas Bachelorarbeit");
+            long annaId = id("anna@example.com");
+            mvc.perform(get("/admin/users/" + annaId + "/export.zip").cookie(admin))
+                    .andExpect(status().isForbidden());
+            mvc.perform(post("/account/withdrawal").cookie(anna).with(csrf()));
+            mvc.perform(get("/admin/users/" + annaId + "/export.zip").cookie(anna))
+                    .andExpect(redirectedUrl("/login"));
+            byte[] zip = mvc.perform(
+                            get("/admin/users/" + annaId + "/export.zip").cookie(admin))
+                    .andExpect(status().isOk())
+                    .andReturn()
+                    .getResponse()
+                    .getContentAsByteArray();
+            String names = new String(zip, java.nio.charset.StandardCharsets.ISO_8859_1);
+            assertThat(names).contains("konto.md").contains("annas-bachelorarbeit");
+            // the admin's own context is intact afterwards
+            mvc.perform(get("/admin/users").cookie(admin)).andExpect(status().isOk());
+        }
+
+        @Test
+        void withdrawnAccountsAreDeletedAfter30DaysAndSharedProjectsStay() throws Exception {
+            Cookie ben = registerAndLogin("ben@example.com", "Ben");
+            Cookie cara = registerAndLogin("cara@example.com", "Cara");
+            long own = createProject(anna, "Nur Anna");
+            long shared = createProject(anna, "Gruppenarbeit");
+            invite(anna, shared, cara, "READER");
+            invite(anna, shared, ben, "EDITOR");
+            mvc.perform(post("/account/withdrawal").cookie(anna).with(csrf()));
+            long annaId = id("anna@example.com");
+
+            java.time.Instant now = java.time.Instant.now();
+            assertThat(retention.deleteWithdrawnAccounts(now.plus(java.time.Duration.ofDays(29))))
+                    .isZero();
+            // unlocked by an admin = deletion cancelled
+            jdbc.sql("UPDATE app_user SET enabled = true WHERE id = :id")
+                    .param("id", annaId)
+                    .update();
+            assertThat(retention.deleteWithdrawnAccounts(now.plus(java.time.Duration.ofDays(31))))
+                    .isZero();
+            jdbc.sql("UPDATE app_user SET enabled = false WHERE id = :id")
+                    .param("id", annaId)
+                    .update();
+            assertThat(retention.deleteWithdrawnAccounts(now.plus(java.time.Duration.ofDays(31))))
+                    .isEqualTo(1);
+
+            assertThat(jdbc.sql("SELECT count(*) FROM app_user WHERE id = :id")
+                            .param("id", annaId)
+                            .query(Long.class)
+                            .single())
+                    .isZero();
+            assertThat(jdbc.sql("SELECT count(*) FROM project WHERE id = :p")
+                            .param("p", own)
+                            .query(Long.class)
+                            .single())
+                    .isZero();
+            // the editor (not the earlier reader) becomes owner of the shared project
+            assertThat(jdbc.sql("""
+                                    SELECT u.email FROM project_member m JOIN app_user u ON u.id = m.user_id
+                                    WHERE m.project_id = :p AND m.role = 'OWNER'
+                                    """).param("p", shared).query(String.class).list())
+                    .containsExactly("ben@example.com");
+            mvc.perform(get("/projects/" + shared + "/settings").cookie(ben)).andExpect(status().isOk());
+            // evidence stays
+            assertThat(jdbc.sql("""
+                                    SELECT user_id IS NULL AND account_deleted_at IS NOT NULL
+                                    FROM contract_withdrawal WHERE email = 'anna@example.com'
+                                    """).query(Boolean.class).single()).isTrue();
+        }
+
+        @Test
+        void evidenceIsKeptUntilTheEndOfTheThirdCalendarYear() throws Exception {
+            mvc.perform(post("/account/withdrawal").cookie(anna).with(csrf()));
+            int year = java.time.LocalDate.now().getYear();
+            assertThat(retention.deleteOldRecords(java.time.LocalDate.of(year + 3, 12, 31)))
+                    .isZero();
+            assertThat(retention.deleteOldRecords(java.time.LocalDate.of(year + 4, 1, 1)))
+                    .isEqualTo(1);
         }
     }
 }

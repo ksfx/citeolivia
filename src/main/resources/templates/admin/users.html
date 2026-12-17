@@ -26,7 +26,12 @@
                 <td><span class="badge badge-sm" th:classappend="${u.enabled()} ? 'badge-ghost' : 'badge-error'"
                           th:text="${u.enabled()} ? 'aktiv' : 'gesperrt'">aktiv</span>
                     <span th:if="${u.withdrawnAt() != null}" class="badge badge-sm badge-warning block mt-1"
-                          th:text="|Widerruf ${u.withdrawnAtFormatted()}|">Widerruf</span></td>
+                          th:text="|Widerruf ${u.withdrawnAtFormatted()}|">Widerruf</span>
+                    <span th:if="${u.withdrawnAt() != null and !u.enabled()}" class="text-xs opacity-70 block mt-1"
+                          th:text="|Löschung am ${u.deletionDueFormatted(deletionDays)}|"></span>
+                    <a th:if="${u.withdrawnAt() != null}" sec:authorize="hasAuthority('users:manage')"
+                       class="link text-xs block mt-1" th:href="@{/admin/users/{id}/export.zip(id=${u.id()})}"
+                       title="Kopie der Daten für die Person, die widerrufen hat">Datenkopie (ZIP)</a></td>
                 <td th:text="${u.createdAtFormatted()}"></td>
                 <td sec:authorize="hasAuthority('users:manage')" class="whitespace-nowrap">
                     <form class="inline" th:action="@{/admin/users/{id}/reset-link(id=${u.id()})}" method="post">

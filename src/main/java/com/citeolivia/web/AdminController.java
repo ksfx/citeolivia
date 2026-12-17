@@ -1,11 +1,19 @@
 package com.citeolivia.web;
 
+import com.citeolivia.library.AccountExportService;
 import com.citeolivia.user.AccountException;
 import com.citeolivia.user.PilotMetricsService;
 import com.citeolivia.user.UsageEvents;
 import com.citeolivia.user.UserAdminService;
 import com.citeolivia.user.UserService;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,7 +31,17 @@ class AdminController {
     private final UserAdminService admin;
     private final PilotMetricsService pilot;
 
-    AdminController(UserService userService, UserAdminService admin, PilotMetricsService pilot) {
+    private final AccountExportService exports;
+    private final int deletionDays;
+
+    AdminController(
+            UserService userService,
+            UserAdminService admin,
+            PilotMetricsService pilot,
+            AccountExportService exports,
+            @Value("${citeolivia.withdrawal.deletion-days:30}") int deletionDays) {
+        this.exports = exports;
+        this.deletionDays = deletionDays;
         this.userService = userService;
         this.admin = admin;
         this.pilot = pilot;
@@ -51,6 +69,7 @@ class AdminController {
     @GetMapping("/admin/users")
     String users(Model model) {
         model.addAttribute("users", userService.listUsers());
+        model.addAttribute("deletionDays", deletionDays);
         return "admin/users";
     }
 
@@ -82,5 +101,19 @@ class AdminController {
             redirect.addFlashAttribute("error", e.getMessage());
         }
         return "redirect:/admin/users";
+    }
+
+    /** Data copy for a user who withdrew the contract (until the account is deleted). */
+    @GetMapping("/admin/users/{userId}/export.zip")
+    void export(@PathVariable Long userId, HttpServletResponse response) throws IOException {
+        response.setContentType("application/zip");
+        response.setHeader(
+                HttpHeaders.CONTENT_DISPOSITION,
+                ContentDisposition.attachment()
+                        .filename(
+                                "citeolivia-export-" + userId + "-" + LocalDate.now() + ".zip", StandardCharsets.UTF_8)
+                        .build()
+                        .toString());
+        exports.writeZipForWithdrawnUser(userId, response.getOutputStream());
     }
 }

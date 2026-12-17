@@ -94,13 +94,18 @@ class AccountController {
     }
 
     /** Electronic withdrawal: "Vertrag widerrufen" → "Widerruf bestätigen" (AGB annex). */
+    /** The contract ends: the account is locked and the user is logged out. */
     @PostMapping("/withdrawal")
-    String withdraw(RedirectAttributes redirect) {
-        return run(
-                redirect,
-                "withdrawal",
-                "Dein Widerruf ist eingegangen. Wir haben dir eine Eingangsbestätigung per E-Mail geschickt.",
-                withdrawals::declare);
+    String withdraw(HttpServletRequest request, RedirectAttributes redirect) {
+        try {
+            withdrawals.declare();
+        } catch (AccountException e) {
+            redirect.addFlashAttribute("accountError", e.getMessage());
+            redirect.addFlashAttribute("section", "withdrawal");
+            return "redirect:/account#withdrawal";
+        }
+        logout(request);
+        return "redirect:/login?withdrawn";
     }
 
     @GetMapping("/export.zip")

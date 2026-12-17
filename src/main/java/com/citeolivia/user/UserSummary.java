@@ -27,4 +27,14 @@ public record UserSummary(
     public String withdrawnAtFormatted() {
         return withdrawnAt == null ? null : FORMAT.format(withdrawnAt.atZone(ZoneId.systemDefault()));
     }
+
+    /** Day of the automatic deletion after a withdrawal (only while the account stays locked). */
+    public String deletionDueFormatted(int deletionDays) {
+        return withdrawnAt == null
+                ? null
+                : DateTimeFormatter.ofPattern("dd.MM.yyyy")
+                        .format(withdrawnAt
+                                .plus(java.time.Duration.ofDays(deletionDays))
+                                .atZone(ZoneId.systemDefault()));
+    }
 }

@@ -23,11 +23,17 @@ public class Mailer {
 
     private final JavaMailSender sender;
     private final String from;
+    private final String replyTo;
     private final ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
 
-    Mailer(ObjectProvider<JavaMailSender> sender, @Value("${citeolivia.mail.from:}") String from) {
+    Mailer(
+            ObjectProvider<JavaMailSender> sender,
+            @Value("${citeolivia.mail.from:}") String from,
+            @Value("${citeolivia.operator.email:}") String replyTo) {
         this.sender = sender.getIfAvailable();
         this.from = from == null || from.isBlank() ? null : from.strip();
+        // answers (e.g. data copy after a withdrawal) go to the operator's contact address
+        this.replyTo = replyTo == null || replyTo.isBlank() ? null : replyTo.strip();
         if (!isEnabled()) {
             log.info("E-Mail-Versand ist aus (spring.mail.host und citeolivia.mail.from setzen, um ihn einzuschalten)");
         }
@@ -44,6 +50,9 @@ public class Mailer {
         }
         SimpleMailMessage message = new SimpleMailMessage();
         message.setFrom(from);
+        if (replyTo != null) {
+            message.setReplyTo(replyTo);
+        }
         message.setTo(to);
         message.setSubject(subject);
         message.setText(text + SIGNATURE);

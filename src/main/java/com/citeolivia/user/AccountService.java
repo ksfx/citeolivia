@@ -188,6 +188,37 @@ public class AccountService {
         if (onlyAdmin) {
             throw new AccountException("Du bist der einzige Admin. Ein Admin-Konto kann so nicht gelöscht werden.");
         }
+        purge(id, a.email());
+        log.info("Account {} deleted by its owner", id);
+    }
+
+    /**
+     * Deletes an account whose contract was withdrawn, after the 30-day period (scheduled job, runs inside
+     * a transaction). Shared projects stay usable for the other members: where the user is the only owner,
+     * the longest-standing editor (otherwise reader) becomes owner.
+     */
+    void deleteWithdrawnAccount(long id) {
+        Account a = account(id);
+        jdbc.sql("SELECT id FROM app_user WHERE id = :id FOR UPDATE")
+                .param("id", id)
+                .query(Long.class)
+                .single();
+        for (Blocker b : blockers(id)) {
+            jdbc.sql("""
+                            UPDATE project_member SET role = 'OWNER'
+                            WHERE project_id = :p AND user_id = (
+                                SELECT user_id FROM project_member
+                                WHERE project_id = :p AND user_id <> :u
+                                ORDER BY CASE role WHEN 'EDITOR' THEN 0 ELSE 1 END, joined_at, user_id
+                                LIMIT 1)
+                            """).param("p", b.projectId()).param("u", id).update();
+        }
+        purge(id, a.email());
+        log.info("Account {} deleted 30 days after withdrawal", id);
+    }
+
+    /** Deletes the account and its private content; shared content stays with the projects. */
+    private void purge(long id, String email) {
         // projects where the user is the only member
         jdbc.sql("""
                         DELETE FROM project p
@@ -201,11 +232,10 @@ public class AccountService {
         jdbc.sql("DELETE FROM reference_attachment WHERE uploaded_by = :id AND NOT shared")
                 .param("id", id)
                 .update();
-        sessions.endAll(a.email(), null);
-        forgetLoginFailures(a.email());
+        sessions.endAll(email, null);
+        forgetLoginFailures(email);
         // membership, roles and reset tokens cascade; author columns of shared content become NULL
         jdbc.sql("DELETE FROM app_user WHERE id = :id").param("id", id).update();
-        log.info("Account {} deleted by its owner", id);
     }
 
     // ---------- one-time links (no login) ----------

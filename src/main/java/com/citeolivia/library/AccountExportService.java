@@ -3,6 +3,7 @@ package com.citeolivia.library;
 import com.citeolivia.library.exchange.BibTexExporter;
 import com.citeolivia.library.exchange.RisExporter;
 import com.citeolivia.security.ProjectAccess;
+import com.citeolivia.security.RunAsUser;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
@@ -17,7 +18,10 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 
@@ -29,23 +33,54 @@ import org.springframework.stereotype.Service;
 @Service
 public class AccountExportService {
 
+    private static final Logger log = LoggerFactory.getLogger(AccountExportService.class);
+
     private final ProjectService projects;
     private final ReferenceService references;
     private final KnowledgeService knowledge;
     private final AttachmentService attachments;
     private final JdbcClient jdbc;
+    private final RunAsUser runAs;
 
     AccountExportService(
             ProjectService projects,
             ReferenceService references,
             KnowledgeService knowledge,
             AttachmentService attachments,
-            JdbcClient jdbc) {
+            JdbcClient jdbc,
+            RunAsUser runAs) {
+        this.runAs = runAs;
         this.projects = projects;
         this.references = references;
         this.knowledge = knowledge;
         this.attachments = attachments;
         this.jdbc = jdbc;
+    }
+
+    /**
+     * Data copy for a user who withdrew the contract (account locked, deleted after 30 days): handed out
+     * by an administrator, with exactly the content the user would get from the account page.
+     */
+    @PreAuthorize("hasAuthority('users:manage')")
+    public void writeZipForWithdrawnUser(long userId, OutputStream out) throws IOException {
+        boolean withdrawn = jdbc.sql("SELECT EXISTS (SELECT 1 FROM contract_withdrawal WHERE user_id = :u)")
+                .param("u", userId)
+                .query(Boolean.class)
+                .single();
+        if (!withdrawn) {
+            throw new AccessDeniedException("Datenkopien gibt es über den Admin nur nach einem Widerruf.");
+        }
+        log.info("Admin {} exports the data of withdrawn account {}", ProjectAccess.requireCurrentUserId(), userId);
+        try {
+            runAs.call(userId, () -> {
+                writeZip(out);
+                return null;
+            });
+        } catch (IOException | RuntimeException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     @PreAuthorize("hasAuthority('library:use')")

@@ -13,6 +13,7 @@
             <div th:if="${param.passwordReset}" role="alert" class="alert alert-success">Dein neues Passwort ist gespeichert – bitte melde dich an.</div>
             <div th:if="${param.emailChanged}" role="alert" class="alert alert-success">Deine E-Mail-Adresse wurde geändert. Bitte melde dich mit der neuen Adresse an.</div>
             <div th:if="${param.accountDeleted}" role="alert" class="alert alert-info">Dein Konto wurde gelöscht.</div>
+            <div th:if="${param.withdrawn}" role="alert" class="alert alert-info">Dein Widerruf ist eingegangen und dein Konto ist gesperrt. Die Eingangsbestätigung haben wir dir per E-Mail geschickt.</div>
             <label class="floating-label">
                 <span>E-Mail</span>
                 <input class="input w-full" type="email" name="email" placeholder="E-Mail" autocomplete="username" required autofocus>
